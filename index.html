@@ -1,285 +1,437 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3DS ROM Viewer</title>
+<title>SoJ ARC Animation Tool</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-:root{--bg-primary:#fff;--bg-secondary:#f5f5f5;--bg-success:#e6f9ee;--bg-danger:#fdecea;--bg-warn:#fff8e1;--text-primary:#111;--text-secondary:#666;--text-tertiary:#aaa;--text-success:#1a7a3f;--text-danger:#b71c1c;--text-warn:#7a5800;--border-t:rgba(0,0,0,.12);--border-s:rgba(0,0,0,.2);--border-p:rgba(0,0,0,.35);--r-md:8px;--r-lg:12px;--accent:#3a5bdc;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}}
-:root[data-theme="dark"]{--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text-primary);background:var(--bg-secondary);min-height:100vh;}
-.wrap{max-width:860px;margin:0 auto;padding:2rem 1rem 4rem;}
+:root{--bg-primary:#fff;--bg-secondary:#f5f5f5;--bg-success:#e6f9ee;--bg-danger:#fdecea;--bg-warn:#fff8e1;--text-primary:#111;--text-secondary:#666;--text-tertiary:#aaa;--text-success:#1a7a3f;--text-danger:#b71c1c;--text-warn:#7a5800;--border-t:rgba(0,0,0,.12);--border-s:rgba(0,0,0,.2);--border-p:rgba(0,0,0,.35);--r-md:8px;--r-lg:12px;--accent:#3a5bdc;--sel:#e4eafd;--line:#222;--joint:#d33;}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;--sel:#26304f;--line:#ddd;--joint:#f77;}}
+:root[data-theme="dark"]{--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;--sel:#26304f;--line:#ddd;--joint:#f77;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text-primary);background:var(--bg-secondary);min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+.wrap{max-width:1040px;margin:0 auto;padding:2rem 1rem 4rem;}
 h1{font-size:22px;font-weight:500;margin-bottom:4px;}
-.sub{font-size:13px;color:var(--text-secondary);margin-bottom:20px;}
+.sub{font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5;}
 .card{background:var(--bg-primary);border:.5px solid var(--border-t);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:12px;}
 .card-title{font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
 .card-title span{font-weight:400;color:var(--text-tertiary);text-transform:none;letter-spacing:0;}
-.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--border-s);border-radius:var(--r-md);padding:1.25rem 1rem;text-align:center;cursor:pointer;position:relative;}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--border-s);border-radius:var(--r-md);padding:1.5rem 1rem;text-align:center;cursor:pointer;position:relative;}
 .drop:hover,.drop.dragover{border-color:var(--border-p);}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.drop-label{font-size:13px;color:var(--text-secondary);}
-.drop-hint{font-size:11px;color:var(--text-tertiary);}
-.meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
-@media(max-width:560px){.meta-grid{grid-template-columns:repeat(2,1fr);}}
-.metric{background:var(--bg-secondary);border-radius:var(--r-md);padding:8px 10px;min-width:0;}
-.metric-label{font-size:11px;color:var(--text-secondary);margin-bottom:2px;}
-.metric-val{font-size:13px;font-weight:500;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.drop b{font-size:13.5px;font-weight:500;}.drop i{font-size:11.5px;color:var(--text-tertiary);font-style:normal;}
+.btn{font-family:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:var(--r-md);border:.5px solid var(--border-s);background:transparent;color:var(--text-primary);cursor:pointer;white-space:nowrap;}
+.btn:hover:not(:disabled){background:var(--bg-secondary);}.btn:disabled{opacity:.35;}
+.btn-primary{background:var(--text-primary);color:var(--bg-primary);border-color:transparent;}
+.btn-primary:hover:not(:disabled){opacity:.88;background:var(--text-primary);}
+.btn-sm{font-size:11.5px;padding:5px 10px;border-radius:6px;}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .status{font-size:13px;padding:7px 11px;border-radius:var(--r-md);margin-top:10px;background:var(--bg-secondary);color:var(--text-secondary);}
-.status.ok{background:var(--bg-success);color:var(--text-success);}
-.status.err{background:var(--bg-danger);color:var(--text-danger);}
-.status.warn{background:var(--bg-warn);color:var(--text-warn);}
-.btn{font-family:inherit;font-size:11px;font-weight:500;padding:4px 9px;border-radius:6px;border:.5px solid var(--border-s);background:transparent;color:var(--text-primary);cursor:pointer;}
-.btn:hover{background:var(--bg-secondary);}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
-.toolbar input{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:var(--r-md);border:.5px solid var(--border-s);background:var(--bg-secondary);color:var(--text-primary);flex:1;min-width:160px;}
-.stats{font-size:11px;color:var(--text-tertiary);margin-bottom:8px;}
-.tree-panel{border:.5px solid var(--border-t);border-radius:var(--r-md);background:var(--bg-secondary);max-height:460px;overflow:auto;padding:6px;}
-.row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;}
-.row:hover,.row.sel{background:var(--bg-primary);}
-.row.sel{outline:1px solid var(--border-p);}
-.row.folder{font-weight:500;}
-.caret{font-size:10px;color:var(--text-tertiary);width:10px;flex-shrink:0;display:inline-block;transition:transform .15s;}
-.caret.open{transform:rotate(90deg);}
-.name{font-size:12.5px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
-.meta{font-size:10.5px;color:var(--text-tertiary);font-family:monospace;flex-shrink:0;}
-.badge{font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--bg-warn);color:var(--text-warn);flex-shrink:0;}
-.kids{padding-left:18px;border-left:1px solid var(--border-t);margin-left:9px;}
-.empty{font-size:13px;color:var(--text-tertiary);text-align:center;padding:2rem 0;}
-pre{white-space:pre;font-family:monospace;font-size:11px;max-height:300px;overflow:auto;margin-top:8px;}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>3DS ROM Viewer</h1>
-  <p class="sub">Browse every section of a Nintendo 3DS <code>.3ds</code> / <code>.cci</code> ROM (or a bare <code>.cxi</code> / <code>.cfa</code>): NCSD partitions, NCCH header, ExHeader, ExeFS and the full RomFS tree. Files are read lazily from disk, so multi-GB ROMs are fine. Nothing is uploaded.</p>
+.status.ok{background:var(--bg-success);color:var(--text-success);}.status.err{background:var(--bg-danger);color:var(--text-danger);}.status.warn{background:var(--bg-warn);color:var(--text-warn);}
+.sel,.inp{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:.5px solid var(--border-s);background:var(--bg-primary);color:var(--text-primary);max-width:100%;}
+.opts{display:flex;align-items:flex-end;gap:12px;margin:10px 0;flex-wrap:wrap;}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:500;color:var(--text-secondary);min-width:0;}
+.opts label.chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:6px;}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tab{font-family:inherit;font-size:13px;font-weight:500;padding:7px 16px;border-radius:var(--r-md);border:.5px solid var(--border-s);background:var(--bg-primary);color:var(--text-secondary);cursor:pointer;}
+.tab.on{background:var(--text-primary);color:var(--bg-primary);border-color:transparent;}
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;}
+@media(max-width:760px){.split{grid-template-columns:1fr;}}
+.list{height:440px;overflow:auto;border:.5px solid var(--border-t);border-radius:var(--r-md);font-size:12px;}
+.li{display:grid;grid-template-columns:40px 1fr 70px auto;gap:8px;padding:4px 8px;cursor:pointer;border-bottom:.5px solid var(--border-t);align-items:center;}
+.li:hover{background:var(--bg-secondary);}.li.on{background:var(--sel);}
+.li .n{font-family:monospace;color:var(--text-tertiary);}.li .s{font-family:monospace;color:var(--text-secondary);text-align:right;}
+.li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tag{font-size:10px;font-family:monospace;padding:1px 5px;border-radius:4px;background:var(--bg-secondary);color:var(--text-secondary);}
+.tag.hi{background:var(--accent);color:var(--bg-primary);}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;}
+.metric{background:var(--bg-secondary);border-radius:var(--r-md);padding:7px 10px;min-width:0;}
+.metric div:first-child{font-size:11px;color:var(--text-secondary);}.metric div:last-child{font-size:12.5px;font-weight:500;font-family:monospace;overflow:hidden;text-overflow:ellipsis;}
+.chk8{background:linear-gradient(45deg,rgba(128,128,128,.25) 25%,transparent 25%),linear-gradient(-45deg,rgba(128,128,128,.25) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(128,128,128,.25) 75%),linear-gradient(-45deg,transparent 75%,rgba(128,128,128,.25) 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;}
+.stage{border-radius:var(--r-md);overflow:hidden;}
+.stage canvas{display:block;width:100%;height:auto;cursor:grab;touch-action:none;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.tcell{border:.5px solid var(--border-t);border-radius:var(--r-md);padding:6px;font-size:11px;color:var(--text-secondary);cursor:pointer;min-width:0;}
+.tcell canvas{width:100%;height:auto;display:block;image-rendering:pixelated;}
+.tcell div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px;}
+.lay{display:grid;grid-template-columns:auto 1fr auto 64px auto;gap:8px;align-items:center;padding:5px 0;border-bottom:.5px solid var(--border-t);font-size:12px;}
+pre.sm{font-size:11px;max-height:160px;overflow:auto;background:var(--bg-secondary);border-radius:var(--r-md);padding:8px;margin-top:8px;white-space:pre-wrap;}
+input[type=range]{width:100%;accent-color:var(--accent);}
+.foot{font-size:11px;color:var(--text-tertiary);margin-top:16px;line-height:1.6;}
+</style></head><body><div class="wrap">
+<h1>SoJ ARC Animation Tool</h1>
+<p class="sub">Open a Spirit of Justice <code>.arc</code> (e.g. <code>chr001_eng.arc</code>). Textures (.tex) are decoded automatically, LMT motions are read, and any number of motions can be layered on the MOD skeleton. Everything runs locally in your browser.</p>
+<div class="card"><div class="card-title">Load ARC</div>
+<label class="drop" id="drop"><b>Click or drop an .arc file</b><i>Capcom MT Framework archive (zlib entries)</i><input type="file" id="fin" accept=".arc,.bin"></label><div id="msg"></div></div>
+<div id="app" style="display:none">
+<div class="tabs"><button class="tab on" id="t1">Files</button><button class="tab" id="t2">Textures</button><button class="tab" id="t3">Animation</button></div>
 
-  <div class="card">
-    <div class="card-title">Load ROM<span id="badge"></span></div>
-    <label class="drop" id="drop">
-      <span class="drop-label" id="drop-text">Click or drop a .3ds / .cci / .cxi / .cfa file</span>
-      <span class="drop-hint">Decrypted dumps only. Encrypted content is listed as raw blobs, since it can't be parsed without console keys.</span>
-      <input type="file" id="file-input">
-    </label>
-    <div class="meta-grid" id="meta" style="display:none"></div>
-    <div class="status" id="status" style="display:none"></div>
-  </div>
+<div id="p1"><div class="card"><div class="card-title">Archive <span id="rinfo"></span></div>
+<div class="opts" style="margin-top:0"><label>Filter<input class="inp" id="flt" placeholder="name or type (TEX, LMT, MOD)"></label></div>
+<div class="split"><div class="list" id="list"></div><div><div class="meta" id="info"></div><div class="row" id="acts"></div><div class="stage chk8" style="margin-top:10px"><canvas id="pv" width="1" height="1" style="cursor:default"></canvas></div></div></div></div></div>
 
-  <div class="card" id="contents" style="display:none">
-    <div class="card-title">Contents<span id="count"></span></div>
-    <div class="toolbar">
-      <input type="text" id="filter" placeholder="Filter files by path…" oninput="render()">
-      <button class="btn" onclick="expandAll(true)">Expand all</button>
-      <button class="btn" onclick="expandAll(false)">Collapse all</button>
-    </div>
-    <div class="stats" id="stats"></div>
-    <div class="tree-panel" id="tree"></div>
-  </div>
+<div id="p2" style="display:none"><div class="card"><div class="card-title">Textures <span id="tinfo"></span></div>
+<div class="opts" style="margin-top:0"><label>Format override<select class="sel" id="tfmt"></select></label><label class="chk"><input type="checkbox" id="tflip" checked> Flip vertically (3DS origin)</label></div>
+<div class="grid" id="tgrid"></div></div></div>
 
-  <div class="card" id="detail" style="display:none">
-    <div class="card-title">Details<span id="detail-size"></span></div>
-    <div class="meta-grid" id="detail-meta"></div>
-    <div style="margin-top:10px"><button class="btn" id="dl-btn">Download</button></div>
-    <pre id="hexview"></pre>
-  </div>
+<div id="p3" style="display:none"><div class="card"><div class="card-title">Animation <span id="ainfo"></span></div>
+<div class="opts" style="margin-top:0"><label>Model (skeleton)<select class="sel" id="ms"></select></label><label>LMT file<select class="sel" id="ls"></select></label><label>Motion<select class="sel" id="as"></select></label>
+<label>Layer mode<select class="sel" id="lm"><option value="o">Override</option><option value="a">Additive</option></select></label></div>
+<div class="row"><button class="btn btn-primary btn-sm" id="only">Play only this</button><button class="btn btn-sm" id="over">Overlay on top</button><button class="btn btn-sm" id="reset">Reset skeleton</button><button class="btn btn-sm" id="reload">Reload last animation</button></div>
+<div class="opts"><label>Speed<select class="sel" id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label class="chk"><input type="checkbox" id="lbl"> Bone IDs</label><label class="chk"><input type="checkbox" id="mesh" checked> Mesh</label><label class="chk"><input type="checkbox" id="bn" checked> Bones</label><label class="chk"><input type="checkbox" id="fv"> Flip texture V</label><label>LOD<select class="sel" id="lod"></select></label><label class="chk"><input type="checkbox" id="mir"> Mirror</label><label class="chk"><input type="checkbox" id="hid" checked> Hide bones whose scale track ≈ 0 (mesh swaps)</label></div>
+<div class="stage chk8"><canvas id="cv" width="800" height="560"></canvas></div>
+<div class="opts"><div class="row"><button class="btn btn-primary" id="play">Pause</button><button class="btn" id="prev">◀ Step</button><button class="btn" id="next">Step ▶</button></div></div>
+<input type="range" id="scrub" min="0" max="1" value="0"><div class="meta" id="meta" style="margin-top:10px"></div>
+<div class="card-title" style="margin-top:12px">Layers <span>later layers win on shared bones</span></div><div id="layers"><div class="sub">No layers — skeleton is in bind pose.</div></div>
+<div class="card-title" style="margin-top:12px">Special tracks / mesh swaps <span>tracks that are not plain bone rotation/translation</span></div><pre class="sm" id="spec">—</pre>
+<div class="card-title" style="margin-top:12px">Materials → textures <span>auto-picked from the MOD; change if wrong</span></div><div class="opts" id="mats"></div><div id="xmsg"></div>
+<p class="foot">Drag to orbit. Bones, bind pose and the LMT→bone remap table come from the MOD header exactly as the MT Framework importer reads them; if the MOD can't be parsed, bones are taken from LMT track IDs as a flat set.  LMT keyframe buffer types 1–7, 9 and 11–15 are decoded (older polar type 6 for versions ≤50 is not). Mesh swaps are assumed to be scale≈0 tracks on bones — check the Special tracks list.</p></div></div>
 </div>
-
+<p class="foot">ARC: 'ARC\0', u16 version, u16 count, 80-byte entries (name[64], ext hash, csize, usize, offset), zlib-compressed. Types are detected by magic (MOD / LMT / TEX).</p></div>
 <script>
-let file=null,root=null,nid=0,open=new Set(),byId=new Map(),selId=null,fileCount=0;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB';
-const h8=n=>'0x'+n.toString(16).toUpperCase();
-const rd=async(o,l)=>new Uint8Array(await file.slice(o,o+l).arrayBuffer());
-const dvOf=u=>new DataView(u.buffer,u.byteOffset,u.byteLength);
-const u32=(d,o)=>d.getUint32(o,true);
-const u64=(d,o)=>Number(d.getBigUint64(o,true));
-const str=(u,o,l)=>{let s='';for(let i=o;i<o+l&&u[i];i++)s+=String.fromCharCode(u[i]);return s;};
-const align=(v,a)=>Math.ceil(v/a)*a;
-const NONE=0xFFFFFFFF;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const dvOf=d=>new DataView(d.buffer,d.byteOffset,d.byteLength),str=(d,p,n)=>String.fromCharCode(...d.subarray(p,p+n));
+const fmtSz=n=>n>1048576?(n/1048576).toFixed(2)+' MB':n>1024?(n/1024).toFixed(1)+' KB':n+' B';
+function setMsg(t,c){$('msg').innerHTML=t?`<div class="status ${c}">${esc(t)}</div>`:'';}
+function dl(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+let F=[],sel=-1,mod=null,bones=[],lmt=null,layers=[],T=0,playing=true,yaw=.5,pit=.15,lastA=null,texC=new Map();
 
-function mk(name,type,extra){const n={id:++nid,name,type,children:[],...extra};byId.set(n.id,n);return n;}
-function addFile(p,name,off,size,extra){fileCount++;const n=mk(name,'file',{off,size,...extra});p.children.push(n);return n;}
-function setStatus(msg,cls){const s=$('status');s.className='status '+(cls||'');s.style.display='';s.textContent=msg;}
-function setMeta(id,rows){const g=$(id);g.innerHTML=rows.map(([l,v])=>`<div class="metric"><div class="metric-label">${esc(l)}</div><div class="metric-val" title="${esc(v)}">${esc(v)}</div></div>`).join('');g.style.display='grid';}
-
-async function parseRomfs(node,base,size){
-  const h=await rd(base,0x60),d=dvOf(h);
-  if(str(h,0,4)!=='IVFC'){node.note='no IVFC header — likely encrypted';addFile(node,'RomFS (raw, encrypted?)',base,size);return false;}
-  const mh=u32(d,8),bs=u32(d,0x4C);
-  const l3=base+align(0x60+mh,2**bs);
-  const t=await rd(l3,0x28),td=dvOf(t);
-  const dirOff=u32(td,0x0C),dirSize=u32(td,0x10),fileOff=u32(td,0x1C),fileSize=u32(td,0x20),dataOff=u32(td,0x24);
-  if(!dirSize||dirSize>base+size||fileSize>size){node.note='invalid RomFS level 3';addFile(node,'RomFS (raw)',base,size);return false;}
-  const dm=await rd(l3+dirOff,dirSize),fm=await rd(l3+fileOff,fileSize);
-  const dd=dvOf(dm),fd=dvOf(fm);
-  const nm=(buf,o,l)=>new TextDecoder('utf-16le').decode(buf.subarray(o,o+l));
-  let guard=0;
-  const walk=(dOff,parent)=>{
-    let c=u32(dd,dOff+8);
-    while(c!==NONE&&guard++<2e6){
-      const n=mk(nm(dm,c+0x18,u32(dd,c+0x14)),'folder');
-      parent.children.push(n);walk(c,n);c=u32(dd,c+4);
-    }
-    let f=u32(dd,dOff+12);
-    while(f!==NONE&&guard++<2e6){
-      addFile(parent,nm(fm,f+0x20,u32(fd,f+0x1C)),l3+dataOff+u64(fd,f+8),u64(fd,f+16));
-      f=u32(fd,f+4);
-    }
-    parent.children.sort((a,b)=>(a.type!==b.type)?(a.type==='folder'?-1:1):a.name.localeCompare(b.name));
-  };
-  walk(0,node);
-  return true;
+// ---------- ARC ----------
+async function inf(b){for(const f of['deflate','deflate-raw'])try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(f))).arrayBuffer());}catch(e){}return null;}
+async function openArc(name,buf){
+  const u=new Uint8Array(buf);if(str(u,0,3)!=='ARC')throw new Error('Not an ARC file (magic '+str(u,0,4)+').');
+  const dv=dvOf(u),n=dv.getUint16(6,true);F=[];texC.clear();
+  for(let i=0;i<n;i++){const o=8+i*80,nm=str(u,o,64).replace(/\0.*/,''),cs=dv.getUint32(o+68,true),us=dv.getUint32(o+72,true)&0x1fffffff,off=dv.getUint32(o+76,true);
+    if(off+cs>u.length)continue;let d=u.subarray(off,off+cs);
+    if(cs!==us&&d[0]===0x78){const z=await inf(d);if(z)d=z;}
+    const m=d.length>=3?str(d,0,3):'',tag=m==='MOD'?'MOD':m==='LMT'?'LMT':m==='TEX'?'TEX':'';
+    F.push({idx:i,name:nm+(tag?'.'+tag.toLowerCase():''),d,tag});}
+  if(!F.length)throw new Error('Archive has no readable entries.');
+  $('app').style.display='';sel=-1;renderList();fillModelSel();
+  setMsg(`Loaded ${name} — ${F.length} files (${F.filter(f=>f.tag==='TEX').length} textures, ${F.filter(f=>f.tag==='LMT').length} LMT, ${F.filter(f=>f.tag==='MOD').length} MOD).`,'ok');
+  showTab(3);loadModel();loadLmt();
+}
+function renderList(){
+  const q=$('flt').value.trim().toLowerCase();$('rinfo').textContent=F.length+' entries';let h='';
+  F.forEach((e,i)=>{if(q&&!(e.name.toLowerCase().includes(q)||e.tag.toLowerCase()===q))return;
+    h+=`<div class="li${i===sel?' on':''}" data-i="${i}"><span class="n">${e.idx}</span><span class="nm" title="${esc(e.name)}">${esc(e.name)}</span><span class="s">${fmtSz(e.d.length)}</span><span>${e.tag?`<span class="tag hi">${e.tag}</span>`:''}</span></div>`;});
+  $('list').innerHTML=h||'<div class="li">No matches.</div>';
+  $('list').querySelectorAll('.li[data-i]').forEach(r=>r.onclick=()=>select(+r.dataset.i));
+}
+function select(i){
+  sel=i;const e=F[i];document.querySelectorAll('#list .li').forEach(r=>r.classList.toggle('on',+r.dataset.i===i));
+  $('info').innerHTML=[['Name',e.name],['Size',fmtSz(e.d.length)],['Type',e.tag||'unknown']].map(([l,v])=>`<div class="metric"><div>${l}</div><div title="${esc(v)}">${esc(v)}</div></div>`).join('');
+  let a='<button class="btn btn-sm" id="ax">Extract</button>';
+  if(e.tag==='MOD')a+='<button class="btn btn-sm btn-primary" id="am">Use as skeleton</button>';
+  if(e.tag==='LMT')a+='<button class="btn btn-sm btn-primary" id="al">Load animations</button>';
+  $('acts').innerHTML=a;$('ax').onclick=()=>dl(new Blob([e.d]),e.name.split(/[\\/]/).pop());
+  if($('am'))$('am').onclick=()=>{fillModelSel();$('ms').value=i;loadModel();showTab(3);};
+  if($('al'))$('al').onclick=()=>{fillModelSel();$('ls').value=i;loadLmt();showTab(3);};
+  const pv=$('pv');pv.width=pv.height=1;
+  if(e.tag==='TEX'){try{const c=tex(e);pv.width=c.width;pv.height=c.height;pv.getContext('2d').drawImage(c,0,0);pv.style.width='100%';pv.style.imageRendering='pixelated';}catch(x){$('acts').insertAdjacentHTML('beforeend',`<div class="status err">${esc(x.message)}</div>`);}}
 }
 
-async function parseNcch(parent,base,size){
-  const h=await rd(base,0x200),d=dvOf(h);
-  if(str(h,0x100,4)!=='NCCH'){parent.note='not a valid NCCH';addFile(parent,'Raw partition',base,size);return;}
-  const U=0x200,fl=h.slice(0x188,0x190),noCrypto=!!(fl[7]&4);
-  const ptype=(fl[5]&1?'Application':'')+(fl[5]&2?' Child':'')+(fl[5]&4?' Executable':'');
-  const pid=d.getBigUint64(0x118,true).toString(16).toUpperCase().padStart(16,'0');
-  parent.info=[['Product code',str(h,0x150,16)||'—'],['Program ID',pid],['Maker code',str(h,0x110,2)],['Encryption',noCrypto?'None (decrypted)':'Encrypted'],['Content type',ptype.trim()||'—'],['Size',fmt(size)]];
-  parent.warn=!noCrypto;
-  addFile(parent,'NCCH Header',base,0x200);
-  const exSize=u32(d,0x180);
-  if(exSize){
-    const ex=addFile(parent,'ExHeader',base+0x200,0x800);
-    if(noCrypto){const e=await rd(base+0x200,0x10);ex.hint='App title: '+(str(e,0,8)||'—');parent.info.push(['Title (ExHeader)',str(e,0,8)||'—']);}
-  }
-  const pOff=u32(d,0x190),pSz=u32(d,0x194),lOff=u32(d,0x198),lSz=u32(d,0x19C),eOff=u32(d,0x1A0),eSz=u32(d,0x1A4),rOff=u32(d,0x1B0),rSz=u32(d,0x1B4);
-  if(pSz)addFile(parent,'Plain Region',base+pOff*U,pSz*U);
-  if(lSz)addFile(parent,'Logo',base+lOff*U,lSz*U);
-  if(eSz){
-    const ef=mk('ExeFS','folder',{info:[['Offset',h8(base+eOff*U)],['Size',fmt(eSz*U)]]});
-    parent.children.push(ef);
-    const eb=base+eOff*U,eh=await rd(eb,0x200),ed=dvOf(eh);
-    let ok=false;
-    if(noCrypto){
-      for(let k=0;k<10;k++){
-        const nme=str(eh,k*16,8),o=u32(ed,k*16+8),s=u32(ed,k*16+12);
-        if(!s||!nme)continue;
-        if(o+s>eSz*U)continue;
-        ok=true;addFile(ef,nme,eb+0x200+o,s);
-      }
-      addFile(ef,'(ExeFS header)',eb,0x200);
-    }
-    if(!ok){ef.note='encrypted or empty';addFile(ef,'ExeFS (raw)',eb,eSz*U);}
-  }
-  if(rSz){
-    const rf=mk('RomFS','folder',{info:[['Offset',h8(base+rOff*U)],['Size',fmt(rSz*U)]]});
-    parent.children.push(rf);
-    if(noCrypto)await parseRomfs(rf,base+rOff*U,rSz*U);
-    else{rf.note='encrypted';addFile(rf,'RomFS (raw, encrypted)',base+rOff*U,rSz*U);}
-  }
+// ---------- TEX (3DS) ----------
+const FM={ETC1:4,ETC1A4:8,RGBA8:32,RGB8:24,RGBA4:16,RGB565:16,RGBA5551:16,LA8:16,L8:8,A8:8};
+$('tfmt').innerHTML='<option value="auto">Auto</option>'+Object.keys(FM).map(k=>`<option>${k}</option>`).join('');
+const mx=i=>(i&1)|((i>>2&1)<<1)|((i>>4&1)<<2),my=i=>(i>>1&1)|((i>>3&1)<<1)|((i>>5&1)<<2);
+const ET=[[2,8,-2,-8],[5,17,-5,-17],[9,29,-9,-29],[13,42,-13,-42],[18,60,-18,-60],[24,80,-24,-80],[33,106,-33,-106],[47,183,-47,-183]];
+function etc(d,o,put){
+  const s=[];for(let i=0;i<8;i++)s.push(d[o+7-i]);const sg=v=>v>3?v-8:v,e5=v=>v<<3|v>>2,cl=v=>v<0?0:v>255?255:v;
+  let A,B;if(s[3]&2){const r=s[0]>>3,g=s[1]>>3,b=s[2]>>3;A=[e5(r),e5(g),e5(b)];B=[e5(r+sg(s[0]&7)&31),e5(g+sg(s[1]&7)&31),e5(b+sg(s[2]&7)&31)];}
+  else{A=[(s[0]>>4)*17,(s[1]>>4)*17,(s[2]>>4)*17];B=[(s[0]&15)*17,(s[1]&15)*17,(s[2]&15)*17];}
+  const fl=s[3]&1,cw=[s[3]>>5,s[3]>>2&7],ms=s[4]<<8|s[5],ls=s[6]<<8|s[7];
+  for(let x=0;x<4;x++)for(let y=0;y<4;y++){const k=x*4+y,i=(ms>>k&1)<<1|(ls>>k&1),sb=(fl?y<2:x<2)?0:1,m=ET[cw[sb]][i],c=sb?B:A;put(x,y,cl(c[0]+m),cl(c[1]+m),cl(c[2]+m));}
+}
+function tex(e,ovr){
+  if(texC.has(e)&&!ovr)return texC.get(e);
+  const d=e.d,dv=dvOf(d),v=dv.getUint32(8,true),mips=(v&63)||1,w=v>>6&8191,h=v>>19&8191;
+  if(!w||!h||w>2048||h>2048)throw new Error('Unrecognised TEX header ('+w+'×'+h+')');
+  const p8=n=>Math.max(8,(n+7)&~7),chain=f=>{let s=0;for(let i=0;i<mips;i++)s+=p8(w>>i)*p8(h>>i)*FM[f]/8;return s;};
+  const ov=ovr||$('tfmt').value;let fm=null,st=0;
+  for(const f of ov!=='auto'?[ov]:['ETC1','ETC1A4','RGBA8','RGB8','RGBA4','RGB565','RGBA5551','LA8','L8','A8']){const s=d.length-chain(f);if(s>=16&&s<=16+4*mips+0x80){fm=f;st=s;break;}}
+  if(!fm)throw new Error(`Could not match a pixel format to ${w}×${h}, ${mips} mips, ${d.length} bytes.`);
+  const W=p8(w),H=p8(h),c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d'),im=cx.createImageData(W,H),fl=$('tflip').checked;
+  const put=(x,y,r,g,b,a=255)=>{if(x>=W||y>=H)return;const Y=fl?H-1-y:y,p=(Y*W+x)*4;im.data[p]=r;im.data[p+1]=g;im.data[p+2]=b;im.data[p+3]=a;};
+  const bpp=FM[fm]/8,tw=W>>3,th=H>>3;
+  for(let ty=0;ty<th;ty++)for(let tx=0;tx<tw;tx++){const ti=ty*tw+tx;
+    if(fm[0]==='E'){const bs=fm==='ETC1'?8:16;for(let bi=0;bi<4;bi++){const o=st+(ti*4+bi)*bs,bx=tx*8+(bi&1)*4,by=ty*8+(bi>>1)*4;
+      let al=null;if(bs===16){al=0n;for(let k=7;k>=0;k--)al=al<<8n|BigInt(d[o+k]);}
+      etc(d,o+bs-8,(x,y,r,g,b)=>{const k=x*4+y;put(bx+x,by+y,r,g,b,al===null?255:Number(al>>BigInt(k*4)&15n)*17);});}}
+    else for(let i=0;i<64;i++){const o=st+(ti*64+i)*bpp,x=tx*8+mx(i),y=ty*8+my(i);let r,g,b,a=255;
+      if(fm==='RGBA8'){a=d[o];b=d[o+1];g=d[o+2];r=d[o+3];}
+      else if(fm==='RGB8'){b=d[o];g=d[o+1];r=d[o+2];}
+      else if(bpp===2&&fm!=='LA8'){const q=d[o]|d[o+1]<<8;
+        if(fm==='RGB565'){r=(q>>11&31)*255/31;g=(q>>5&63)*255/63;b=(q&31)*255/31;}
+        else if(fm==='RGBA4'){r=(q>>12)*17;g=(q>>8&15)*17;b=(q>>4&15)*17;a=(q&15)*17;}
+        else{r=(q>>11&31)*255/31;g=(q>>6&31)*255/31;b=(q>>1&31)*255/31;a=q&1?255:0;}}
+      else if(fm==='LA8'){a=d[o];r=g=b=d[o+1];}else if(fm==='L8')r=g=b=d[o];else{r=g=b=255;a=d[o];}
+      put(x,y,r|0,g|0,b|0,a);}}
+  cx.putImageData(im,0,0);c.fmt=fm+' '+w+'×'+h;if(!ovr)texC.set(e,c);return c;
+}
+function renderTex(){
+  texC.clear();const t=F.filter(f=>f.tag==='TEX');let h='',ok=0;$('tgrid').innerHTML='';
+  t.forEach(e=>{const cell=document.createElement('div');cell.className='tcell chk8';
+    try{const c=tex(e);ok++;cell.appendChild(c);cell.insertAdjacentHTML('beforeend',`<div title="${esc(e.name)}">${esc(e.name.split(/[\\/]/).pop())} · ${c.fmt}</div>`);cell.onclick=()=>c.toBlob(b=>dl(b,e.name.split(/[\\/]/).pop()+'.png'));}
+    catch(x){cell.innerHTML=`<div style="color:var(--text-danger);white-space:normal">${esc(e.name)}: ${esc(x.message)}</div>`;}
+    $('tgrid').appendChild(cell);});
+  $('tinfo').textContent=`${ok}/${t.length} decoded · click to save PNG`;
 }
 
-async function loadFile(f){
-  file=f;nid=0;fileCount=0;byId.clear();open=new Set();selId=null;
-  $('drop-text').textContent=f.name;$('detail').style.display='none';
-  try{
-    if(f.size<0x200)throw new Error('File too small to be a 3DS image.');
-    const h=await rd(0,0x200),d=dvOf(h);
-    root=mk(f.name,'folder');open.add(root.id);
-    if(str(h,0x100,4)==='NCSD'){
-      const mu=0x200<<h[0x18E];
-      const mid=d.getBigUint64(0x108,true).toString(16).toUpperCase().padStart(16,'0');
-      const types=['Executable Content (CXI)','E-Manual (CFA)','Download Play Child (CFA)',,,,'New3DS Update Data','Update Data'];
-      let n=0;
-      for(let i=0;i<8;i++){
-        const off=u32(d,0x120+i*8)*mu,sz=u32(d,0x124+i*8)*mu;
-        if(!sz)continue;n++;
-        const p=mk(`Partition ${i} — ${types[i]||'Unknown'}`,'folder');
-        root.children.push(p);open.add(p.id);
-        await parseNcch(p,off,sz);
-      }
-      addFile(root,'NCSD Header + Card Info',0,0x4000>f.size?f.size:0x4000);
-      setMeta('meta',[['Format','NCSD (CCI)'],['Media ID',mid],['Image size',fmt(u32(d,0x104)*mu)],['Media unit',mu+' B'],['Partitions',String(n)],['File size',fmt(f.size)]]);
-      $('badge').textContent='NCSD / CCI';
-      const enc=root.children.some(c=>c.warn);
-      setStatus(`Loaded ${f.name} · ${n} partition(s) · ${fileCount} files`+(enc?' · some content is encrypted and shown raw':''),enc?'warn':'ok');
-    }else if(str(h,0x100,4)==='NCCH'){
-      await parseNcch(root,0,f.size);
-      setMeta('meta',[['Format','NCCH (CXI/CFA)'],...(root.info||[])]);
-      $('badge').textContent='NCCH';
-      setStatus(`Loaded ${f.name} · ${fileCount} files`+(root.warn?' · encrypted, shown raw':''),root.warn?'warn':'ok');
-    }else throw new Error('Not an NCSD or NCCH image (no magic at 0x100). CIA/encrypted-container files are not supported.');
-    $('contents').style.display='';
-    render();
-  }catch(err){setStatus('Error: '+err.message,'err');$('contents').style.display='none';}
+// ---------- MOD skeleton (layout from MT Framework importer) ----------
+let RM=null,flat=false;
+function mq(M){const C=(i,j)=>M[j][i],t=C(0,0)+C(1,1)+C(2,2);let x,y,z,w;
+  if(t>0){const s=Math.sqrt(t+1)*2;w=s/4;x=(C(2,1)-C(1,2))/s;y=(C(0,2)-C(2,0))/s;z=(C(1,0)-C(0,1))/s;}
+  else if(C(0,0)>C(1,1)&&C(0,0)>C(2,2)){const s=Math.sqrt(1+C(0,0)-C(1,1)-C(2,2))*2;w=(C(2,1)-C(1,2))/s;x=s/4;y=(C(0,1)+C(1,0))/s;z=(C(0,2)+C(2,0))/s;}
+  else if(C(1,1)>C(2,2)){const s=Math.sqrt(1+C(1,1)-C(0,0)-C(2,2))*2;w=(C(0,2)-C(2,0))/s;x=(C(0,1)+C(1,0))/s;y=s/4;z=(C(1,2)+C(2,1))/s;}
+  else{const s=Math.sqrt(1+C(2,2)-C(0,0)-C(1,1))*2;w=(C(1,0)-C(0,1))/s;x=(C(0,2)+C(2,0))/s;y=(C(1,2)+C(2,1))/s;z=s/4;}
+  const l=Math.hypot(x,y,z,w)||1;return[x/l,y/l,z/l,w/l];}
+function parseMod(d){
+  const dv=dvOf(d),ver=d[4],n=dv.getUint16(6,true);if(str(d,0,3)!=='MOD'||!n||n>255)return null;
+  const bo=dv.getUint32(ver<190?44:ver<=220?36:40,true);if(bo<0x20||bo+n*152+256>d.length)return null;
+  const m=bo+n*24,r=[];
+  for(let i=0;i<n;i++){const b=bo+i*24,id=ver===237?dv.getUint16(b,true):d[b],pa=ver===237?d[b+2]:d[b+1];if(id!==i)return null;
+    const o=m+i*64,f=k=>dv.getFloat32(o+k*4,true);
+    r.push({id:i,par:pa>=n?-1:pa,p:[f(12),f(13),f(14)],q:mq([[f(0),f(1),f(2)],[f(4),f(5),f(6)],[f(8),f(9),f(10)]])});}
+  const rm=new Map();for(let k=0;k<256;k++){const v=d[bo+n*152+k];if(v<n)rm.set(k,v);}
+  return{bones:r,rm};
+}
+function fillModelSel(){
+  const f=(tag)=>F.map((e,i)=>e.tag===tag?`<option value="${i}">${esc(e.name)}</option>`:'').join('');
+  const pm=$('ms').value,pl=$('ls').value;$('ms').innerHTML='<option value="-1">— none (bones from LMT) —</option>'+f('MOD');$('ls').innerHTML='<option value="-1">— none —</option>'+f('LMT');
+  const first=t=>F.findIndex(e=>e.tag===t);
+  $('ms').value=[...$('ms').options].some(o=>o.value===pm)&&pm!==''?pm:(first('MOD')>=0?first('MOD'):-1);
+  $('ls').value=[...$('ls').options].some(o=>o.value===pl)&&pl!==''?pl:(first('LMT')>=0?first('LMT'):-1);
+}
+function loadModel(){
+  const i=+$('ms').value;mod=i>=0?F[i]:null;bones=[];RM=null;flat=false;let note='';
+  if(mod){try{const r=parseMod(mod.d);if(r){bones=r.bones;RM=r.rm;}}catch(e){}if(!bones.length)note='MOD bone table not found — using LMT bone IDs as a flat set.';}
+  if(!bones.length)bonesFromLmt();
+  $('xmsg').innerHTML=note?`<div class="status warn">${esc(note)}</div>`:'';buildMesh();updInfo();
+}
+function bonesFromLmt(){
+  flat=true;if(!lmt)return;const ids=new Set();lmt.anims.forEach(a=>a.tracks.forEach(t=>{if(t.id!==255&&t.id!==0xffffffff)ids.add(t.id);}));
+  const a=[...ids].sort((x,y)=>x-y);bones=a.map((id,k)=>({id:k,par:-1,p:[0,0,0],q:[0,0,0,1]}));RM=new Map(a.map((id,k)=>[id,k]));
 }
 
-function allFiles(n,path,out){
-  for(const c of n.children){const p=path?path+'/'+c.name:c.name;if(c.type==='file')out.push([c,p]);else allFiles(c,p,out);}
-  return out;
+// ---------- LMT (sparse keyframes, relative frame deltas) ----------
+function decKeys(d,dv,ver,tr,bs,bo,bnd){
+  if(!bs){const r=tr.ref;return[{t:0,v:tr.us===0||tr.us===3?qn(r.slice()):r.slice(0,3)}];}
+  const B=bnd>0&&bnd+32<=d.length?{a:[0,1,2,3].map(k=>dv.getFloat32(bnd+k*4,true)),o:[0,1,2,3].map(k=>dv.getFloat32(bnd+16+k*4,true))}:null;
+  const lv=x=>B?x.map((v,i)=>B.o[i]+v*B.a[i]):x,u8=o=>d[o],u16=o=>dv.getUint16(o,true),u32=o=>dv.getUint32(o,true),f=o=>dv.getFloat32(o,true);
+  const dq=(v,m,sc)=>{v&=m;return v*sc;};
+  const ks=[];let cs=0,t=0,p=bo,g=0;
+  while(cs<bs&&g++<6000&&p+4<=d.length){let v,rel,sz;const bt=tr.bt;
+    if(bt===1){v=[f(p),f(p+4),f(p+8)];rel=1;sz=12;}
+    else if(bt===2||bt===3||bt===9){v=[f(p),f(p+4),f(p+8)];const c=bt!==2||cs+12<bs;rel=c?u32(p+12):0;sz=c?16:12;}
+    else if(bt===4&&ver>55){v=lv([u16(p)/65535,u16(p+2)/65535,u16(p+4)/65535]);rel=u16(p+6);sz=8;}
+    else if(bt===4){const x=f(p),y=f(p+4),z=f(p+8);v=[x,y,z,Math.sqrt(Math.max(0,1-x*x-y*y-z*z))];const c=cs+12<bs;rel=c?u32(p+12):0;sz=c?16:12;}
+    else if(bt===5&&ver>55){v=lv([u8(p)*.00392156862,u8(p+1)*.00392156862,u8(p+2)*.00392156862]);rel=u8(p+3);sz=4;}
+    else if(bt===5){sz=u8(p)||16;rel=u16(p+2);v=[f(p+4),f(p+8),f(p+12)];}
+    else if(bt===6&&ver>50){const lo=u32(p),hi=u32(p+4),m=16383,dz=x=>(x>m*.5?x-m:x)*.000244156;
+      v=qn([dz((hi>>>10)&m),dz(((lo>>>28)|((hi&0x3ff)<<4))&m),dz((lo>>>14)&m),dz(lo&m)]);rel=hi>>>24;sz=8;}
+    else if(bt===7){const w=u32(p);v=qn(lv([((w>>21)&127)-8,((w>>14)&127)-8,((w>>7)&127)-8,(w&127)-8].map(x=>x*.0089285718)));rel=w>>>28;sz=4;}
+    else if(bt>=11&&bt<=13){const w=u32(p),a=(w&16383)*.000061039,b=((w>>14)&16383)*.000061039;v=qn(lv(bt===11?[a,0,0,b]:bt===12?[0,a,0,b]:[0,0,a,b]));rel=w>>>28;sz=4;}
+    else if(bt===14){const a=u16(p),b=u16(p+2),c=u16(p+4),s=.00048852;
+      v=qn(lv([(a&0x7ff)*s,((b&0x3f)|((a&0xF800)>>5))*s,((c&1)|((b&0xFFC0)>>5))*s,((c>>1)&0x7ff)*s]));rel=(c&0xF000)>>12;sz=6;}
+    else if(bt===15){const a=u8(p),b=u8(p+1),c=u8(p+2),e=u8(p+3),h=u8(p+4),s=.00195695;
+      v=qn(lv([((b&1)|(a<<1))*s,((c&3)|((b&0xFE)<<1))*s,((e&7)|((c&0xF8)<<1))*s,((h&15)|((e&0xE0)<<1))*s]));rel=(h&0xF0)>>4;sz=5;}
+    else return null;
+    ks.push({t,v});t+=rel;cs+=sz;p+=sz;}
+  return ks.length?ks:null;
 }
-function rowFile(c,label){
-  return `<div class="row ${c.id===selId?'sel':''}" onclick="selectNode(${c.id})"><span class="caret"></span><span class="name" title="${esc(label)}">${esc(label)}</span>${c.hint?`<span class="meta">${esc(c.hint)}</span>`:''}<span class="meta">${fmt(c.size)}</span></div>`;
+function parseLmt(d){
+  const dv=dvOf(d),ver=dv.getUint16(4,true),n=dv.getUint16(6,true);if(str(d,0,3)!=='LMT')throw new Error('Not an LMT');
+  const p0=ver>90?12:8,offs=[];for(let i=0;i<n;i++){const o=dv.getUint32(p0+i*4,true);if(o>0)offs.push(o);}
+  const anims=[];
+  offs.forEach((o,ai)=>{try{
+    const to=dv.getUint32(o,true),bc=dv.getUint32(o+4,true),fr=dv.getUint32(o+8,true),lp=dv.getInt32(o+12,true);
+    if(to>=d.length||bc>1000||fr>100000)return;
+    let q=to;const tracks=[];
+    for(let k=0;k<bc;k++){const tr={bt:d[q],us:d[q+1],jt:d[q+2],id:d[q+3]};q+=4;
+      if(ver>90){tr.id=dv.getUint32(q,true);q+=4;}
+      tr.w=dv.getFloat32(q,true);q+=4;const bs=dv.getUint32(q,true);q+=4;const bo=dv.getUint32(q,true);q+=4;
+      tr.ref=[0,1,2,3].map(j=>dv.getFloat32(q+j*4,true));q+=16;let bnd=0;if(ver>55){bnd=dv.getUint32(q,true);q+=4;}
+      try{tr.keys=decKeys(d,dv,ver,tr,bs,bo,bnd);}catch(e){tr.keys=null;}tracks.push(tr);}
+    anims.push({i:ai,frames:Math.max(fr,1),loop:lp,tracks});}catch(e){}});
+  return{ver,anims};
 }
-function renderNode(n){
-  let h='';
-  for(const c of n.children){
-    if(c.type==='folder'){
-      const o=open.has(c.id);
-      h+=`<div><div class="row folder ${c.id===selId?'sel':''}" onclick="toggle(${c.id})"><span class="caret ${o?'open':''}">&#9658;</span><span class="name">📁 ${esc(c.name)}</span>${c.note?`<span class="badge">${esc(c.note)}</span>`:''}<span class="meta">${c.children.length}</span></div>${o?`<div class="kids">${renderNode(c)}</div>`:''}</div>`;
-    }else h+=rowFile(c,'📄 '+c.name);
-  }
-  return h;
+function loadLmt(){
+  const i=+$('ls').value;lmt=null;$('as').innerHTML='';
+  if(i>=0){try{lmt=parseLmt(F[i].d);}catch(e){$('xmsg').innerHTML=`<div class="status err">LMT parse failed: ${esc(e.message)}</div>`;}}
+  if(lmt)$('as').innerHTML=lmt.anims.map((a,k)=>`<option value="${k}">Motion ${a.i} (${a.frames}f, ${a.tracks.length} tracks)</option>`).join('');
+  if(lmt&&!lmt.anims.length)$('xmsg').innerHTML=`<div class="status warn">LMT v${lmt.ver}: no motions parsed.</div>`;
+  if(!bones.length||flat)loadModel();
+  layers=[];renderLayers();if(lmt&&lmt.anims.length)setOnly();updInfo();
 }
-function render(){
-  if(!root)return;
-  const q=$('filter').value.trim().toLowerCase();
-  let h;
-  if(q){
-    const hits=allFiles(root,'',[]).filter(([c,p])=>p.toLowerCase().includes(q));
-    h=hits.slice(0,500).map(([c,p])=>rowFile(c,p)).join('')||'<div class="empty">No files match.</div>';
-    $('stats').textContent=`${hits.length} match(es)`+(hits.length>500?' (showing first 500)':'');
-  }else{
-    h=renderNode(root);
-    $('stats').textContent=`${fileCount} files`;
-  }
-  $('tree').innerHTML=h;
-  $('count').textContent=fileCount+' file'+(fileCount===1?'':'s');
+const qn=q=>{const l=Math.hypot(...q)||1;return q.map(v=>v/l);},qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+function qrot(q,v){const t=[q[1]*v[2]-q[2]*v[1],q[2]*v[0]-q[0]*v[2],q[0]*v[1]-q[1]*v[0]].map(x=>x*2);return[v[0]+q[3]*t[0]+q[1]*t[2]-q[2]*t[1],v[1]+q[3]*t[1]+q[2]*t[0]-q[0]*t[2],v[2]+q[3]*t[2]+q[0]*t[1]-q[1]*t[0]];}
+function nl(a,b,t){let dot=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];const s=dot<0?-1:1;return qn(a.map((v,i)=>v*(1-t)+b[i]*t*s));}
+function keyAt(ks,f){if(!ks)return null;if(ks.length===1||f<=ks[0].t)return ks[0].v;
+  for(let i=1;i<ks.length;i++)if(f<ks[i].t){const a=ks[i-1],b=ks[i],u=(f-a.t)/Math.max(b.t-a.t,1e-6);return a.v.length===4?nl(a.v,b.v,u):a.v.map((x,k)=>x+(b.v[k]-x)*u);}
+  return ks[ks.length-1].v;}
+
+// ---------- layers + pose ----------
+function curAnim(){return lmt&&lmt.anims[+$('as').value];}
+function mk(){const a=curAnim();return a?{a,name:'Motion '+a.i,mode:$('lm').value,w:1,on:true}:null;}
+function setOnly(){const L=mk();if(!L)return;L.mode='o';lastA=+$('as').value;layers=[L];T=0;renderLayers();updInfo();}
+function renderLayers(){
+  $('layers').innerHTML=layers.length?layers.map((L,i)=>`<div class="lay"><input type="checkbox" data-i="${i}" data-k="on" ${L.on?'checked':''}><span>${esc(L.name)} <span class="tag">${L.a.frames}f</span></span><select class="sel" data-i="${i}" data-k="mode"><option value="o"${L.mode==='o'?' selected':''}>Override</option><option value="a"${L.mode==='a'?' selected':''}>Additive</option></select><input class="inp" type="number" step=".1" min="0" max="1" value="${L.w}" data-i="${i}" data-k="w"><button class="btn btn-sm" data-i="${i}" data-k="x">✕</button></div>`).join(''):'<div class="sub">No layers — skeleton is in bind pose.</div>';
+  $('layers').querySelectorAll('[data-k]').forEach(el=>el.onchange=el.onclick=()=>{const L=layers[+el.dataset.i],k=el.dataset.k;if(k==='x'){layers.splice(+el.dataset.i,1);renderLayers();}else if(k==='on')L.on=el.checked;else if(k==='w')L.w=Math.max(0,Math.min(1,+el.value||0));else L.mode=el.value;});
+  spec();
 }
-function toggle(id){
-  if(open.has(id))open.delete(id);else open.add(id);
-  selId=id;showDetail(byId.get(id));render();
+function pose(LS=layers){
+  const L0=bones.map(b=>({p:b.p.slice(),q:b.q.slice(),s:1})),root={p:[0,0,0],q:[0,0,0,1]},I=[0,0,0,1];
+  for(const L of LS){if(!L.on)continue;const f=T%L.a.frames,w=L.w;
+    for(const tr of L.a.tracks){const v=keyAt(tr.keys,f);if(!v)continue;
+      if(tr.id===255||tr.id===0xffffffff){if(tr.us===0||tr.us===3)root.q=nl(root.q,v,w);else if(tr.us===1||tr.us===4)root.p=root.p.map((x,k)=>x+(v[k]-x)*w);continue;}
+      const bi=RM&&RM.get(tr.id);if(bi===undefined)continue;const s=L0[bi],b=bones[bi];
+      if(tr.us===0||tr.us===3){s.q=L.mode==='a'?qm(nl(I,qm(v,[-b.q[0],-b.q[1],-b.q[2],b.q[3]]),w),s.q):nl(s.q,v,w);}
+      else if(tr.us===1||tr.us===4)s.p=L.mode==='a'?s.p.map((x,k)=>x+(v[k]-b.p[k])*w):s.p.map((x,k)=>x+(v[k]-x)*w);
+      else if(tr.us===2)s.s=Math.max(...v.map(Math.abs));}}
+  const W=[],get=i=>{if(W[i])return W[i];const b=bones[i],s=L0[i],hide=s.s<0.05&&$('hid').checked;
+    if(b.par<0||!bones[b.par])return W[i]={p:root.p.map((x,k)=>x+qrot(root.q,s.p)[k]),q:qm(root.q,s.q),hide};
+    const P=get(b.par),r=qrot(P.q,s.p);return W[i]={p:[P.p[0]+r[0],P.p[1]+r[1],P.p[2]+r[2]],q:qm(P.q,s.q),hide:hide||P.hide};};
+  bones.forEach((_,i)=>get(i));return W;
 }
-function expandAll(v){
-  open=new Set();
-  if(v)byId.forEach(n=>{if(n.type==='folder')open.add(n.id);});
-  else open.add(root.id);
-  render();
+function spec(){
+  let s='';layers.forEach(L=>{const tk=L.a.tracks,bad=tk.filter(t=>!t.keys),un=tk.filter(t=>t.id!==255&&(!RM||RM.get(t.id)===undefined)&&t.id!==0xffffffff),sc=tk.filter(t=>t.us===2);
+    s+=`${L.name}: ${tk.length} tracks · ${bad.length} undecoded (buf types ${[...new Set(bad.map(t=>t.bt))].join(',')||'-'}) · ${un.length} on disabled/unknown bones · ${sc.length} scale tracks\n`;
+    sc.slice(0,60).forEach(t=>{const v=keyAt(t.keys,T%L.a.frames);s+=`  scale bone ${t.id} → ${v?v.map(x=>x.toFixed(2)).join(', '):'n/a'}${v&&Math.max(...v.map(Math.abs))<.05?'  [HIDDEN]':''}\n`;});});
+  $('spec').textContent=s||'—';
 }
-function hexDump(u){
-  let o='';
-  for(let r=0;r<u.length;r+=16){
-    const c=u.subarray(r,r+16);
-    o+=r.toString(16).padStart(6,'0')+'  '+[...c].map(b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(47)+'  '+[...c].map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join('')+'\n';
-  }
-  return o;
+function updInfo(){const mx_=layers.reduce((m,L)=>Math.max(m,L.a.frames),1);$('scrub').max=mx_-1;$('ainfo').textContent=`${bones.length} bones · ${layers.length} layer(s)`;}
+
+
+// ---------- mesh (layouts extracted from the importer's vertex-buffer structs) ----------
+const LAY={"0":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":24},"8":{"u":[[12,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":16},"1273701e":{"u":[[21,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"p"],"s":33,"cx":1},"14d40019":{"u":[[20,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":28,"cx":1},"1cb8011":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":20,"cx":1},"207d6030":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":24},"49b4f022":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":28},"6a2e1016":{"u":[[16,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":24},"a7d7d02f":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":20},"c9cfc012":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":24,"cx":1},"d8297021":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":24},"d86ca01c":{"u":[[20,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":32,"cx":1},"a8fab010":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":20},"64593023":{"u":[[20,"h"],[32,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":40,"cx":1},"2f55c03d":{"u":[[20,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":64,"cx":1},"75c3e025":{"u":[[21,"h"],[33,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"p"],"s":37,"cx":1},"b392101f":{"u":[[20,"h"],[24,"h"]],"i":[[16,"h"],[18,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":36},"cbcf7027":{"u":[[21,"h"],[37,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"p"],"s":45,"cx":1},"cbf6c01a":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":24},"d877801b":{"u":[[16,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":32,"cx":1},"d9e801d":{"u":[[16,"h"],[24,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":28},"da55a021":{"u":[[20,"h"],[28,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":32,"cx":1},"4325a03e":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":64},"5e7f202c":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":28},"747d1031":{"u":[[20,"h"],[24,"h"],[28,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":32},"926fd02e":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":32},"a14e003c":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":28},"b6681034":{"u":[[20,"h"],[24,"h"],[32,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":36},"d1a47038":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":24},"63b6c02f":{"u":[[20,"h"],[24,"h"],[28,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":36},"37a4e035":{"u":[[20,"h"],[24,"h"],[28,"h"],[32,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":36},"12553032":{"u":[[20,"h"],[24,"h"],[28,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":32},"2082f03b":{"u":[[16,"h"],[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"p"],"s":28},"667b1019":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"p"],"s":24,"cx":1},"a013501e":{"u":[[16,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"p"],"s":28},"d84e3026":{"u":[[21,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"p"],"s":37,"cx":1},"14d40021":{"u":[[20,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":28,"cx":1},"a7d7d037":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"f",0],"s":20},"207d6038":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"f",0],"s":24},"77d87023":{"u":[[20,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":32,"cx":1},"a013501f":{"u":[[16,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":28},"a8fab019":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":20,"cx":1},"bb424025":{"u":[[21,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"s"],"s":33,"cx":1},"c31f201d":{"u":[[16,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":24},"d8297029":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":24},"d84e3027":{"u":[[21,"h"]],"i":[[13,"u8"],[14,"u8"],[15,"u8"],[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"],[20,"u8"]],"w":[[6,"s16"],[25,"h"],[27,"h"]],"p":[0,"s16",1],"n":[8,"s"],"s":37,"cx":1},"5e7f202d":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",1],"n":[12,"s"],"s":28},"49b4f02a":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":28},"cbf6c01b":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":24},"9399c037":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":32},"afa63031":{"u":[[20,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":28},"c66fa03e":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"s":24},"d9e801e":{"u":[[16,"h"],[24,"h"]],"i":[[20,"h"],[22,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":28},"da55a023":{"u":[[20,"h"],[28,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":32,"cx":1},"1b9a2021":{"u":[[20,"h"],[32,"h"]],"i":[[16,"h"],[18,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":40},"707fb01c":{"u":[[16,"h"],[28,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":36,"cx":1},"cc510026":{"u":[[22,"h"],[34,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":42,"cx":1},"64593025":{"u":[[20,"h"],[32,"h"]],"i":[[16,"u8"],[17,"u8"],[18,"u8"],[19,"u8"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":40,"cx":1},"b3921020":{"u":[[20,"h"],[24,"h"]],"i":[[16,"h"],[18,"h"]],"w":[[6,"s16"]],"p":[0,"s16",1],"n":[8,"s"],"s":36},"d829702c":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":24},"a8fab018_ow":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":20,"cx":1},"cbf6c01a_ow":{"u":[[16,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":24},"d877801b_ow":{"u":[[16,"h"],[24,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":32,"cx":1},"667b1019_ow":{"u":[[16,"h"],[20,"h"]],"i":[],"w":[],"p":[0,"s16",1],"n":[8,"s"],"s":24,"cx":1},"f606f017":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"],[32,"u8"],[33,"u8"]],"w":[[26,"u8"],[27,"u8"],[34,"u8"],[35,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":36},"82917009":{"u":[[16,"f"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":24},"638f1011":{"u":[[16,"f"],[32,"f"]],"i":[],"w":[],"p":[0,"f",1],"n":[12,"s"],"s":40},"9dfd7019":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"],[32,"u8"],[33,"u8"],[36,"u8"],[37,"u8"],[40,"u8"],[41,"u8"]],"w":[[26,"u8"],[27,"u8"],[34,"u8"],[35,"u8"],[38,"u8"],[39,"u8"],[42,"u8"],[43,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":44},"43fb3015":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"]],"w":[[26,"u8"],[27,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":32},"9a9d201d":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"],[32,"u8"],[33,"u8"]],"w":[[26,"u8"],[27,"u8"],[34,"u8"],[35,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":76},"3f78800c":{"u":[[16,"f"]],"i":[],"w":[],"p":[0,"f",1],"n":[12,"s"],"s":32},"59dc400b":{"u":[[16,"f"]],"i":[],"w":[],"p":[0,"f",1],"n":[12,"s"],"s":28},"6180300a":{"u":[[16,"f"]],"i":[],"w":[],"p":[0,"f",1],"n":[12,"s"],"s":32},"7ba7401b":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"]],"w":[[26,"u8"],[27,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":32},"866b6018":{"u":[[16,"f"],[36,"f"]],"i":[[24,"u8"],[25,"u8"],[32,"u8"],[33,"u8"]],"w":[[26,"u8"],[27,"u8"],[34,"u8"],[35,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":44},"d6784014":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"]],"w":[[26,"u8"],[27,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":28},"ce5a801c":{"u":[[16,"f"]],"i":[[24,"u8"],[25,"u8"]],"w":[[26,"u8"],[27,"u8"]],"p":[0,"f",1],"n":[12,"s"],"s":36},"818904dc":{"u":[[20,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":28},"f06033f":{"u":[[20,"h"]],"i":[[28,"u8"],[29,"u8"],[30,"u8"],[31,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":32,"cx":1},"81f58067":{"u":[[20,"h"]],"i":[[32,"u8"],[33,"u8"],[34,"u8"],[35,"u8"],[36,"u8"],[37,"u8"],[38,"u8"],[39,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":40,"cx":1},"f471fe45":{"u":[[20,"h"],[24,"h"]],"i":[[32,"u8"],[33,"u8"],[34,"u8"],[35,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":36,"cx":1},"3c730760":{"u":[[20,"h"]],"i":[[28,"u8"],[29,"u8"],[30,"u8"],[31,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":36,"cx":1},"b2fc0083":{"u":[[20,"h"],[24,"h"]],"i":[[32,"u8"],[33,"u8"],[34,"u8"],[35,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":40,"cx":1},"366995a7":{"u":[[20,"h"]],"i":[[32,"u8"],[33,"u8"],[34,"u8"],[35,"u8"],[36,"u8"],[37,"u8"],[38,"u8"],[39,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":44,"cx":1},"c9690ab8":{"u":[[20,"h"],[24,"h"],[28,"h"],[32,"h"]],"i":[],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":40},"b8e69244":{"u":[[20,"h"],[24,"h"]],"i":[[36,"u8"],[37,"u8"],[38,"u8"],[39,"u8"],[40,"u8"],[41,"u8"],[42,"u8"],[43,"u8"]],"w":[],"p":[0,"f",0],"n":[12,"s"],"s":48,"cx":1}};
+const hf=v=>{const s=v>>15,e=v>>10&31,f=v&1023;return(s?-1:1)*(e===0?f*5.960464477539063e-8:e===31?NaN:(1+f/1024)*Math.pow(2,e-15));};
+let MESH=null,BW=null,FIT=null,TEXSEL={},IMB=null,ZB=null;
+function stripsOf(dv,len,p,fc){const r=[];if(p+4>len)return r;let a=dv.getUint16(p,true),b=dv.getUint16(p+2,true),f=2,q=p+4;
+  while(f<fc&&q+2<=len){const c=dv.getUint16(q,true);q+=2;if(c===0xffff){if(q+4>len)break;a=dv.getUint16(q,true);b=dv.getUint16(q+2,true);q+=4;f+=3;}else{r.push(f%2===1?[c,b,a]:[a,b,c]);a=b;b=c;f++;}}
+  return r;}
+function readMesh(d){
+  const dv=dvOf(d),len=d.length,ver=d[4],v2=d[5],n=dv.getUint16(6,true),nm=dv.getUint16(8,true),nmat=dv.getUint16(10,true);
+  let p=ver<190?36:32;const g=()=>{const v=dv.getUint32(p,true);p+=4;return v;};
+  g();let bmc=0;if(ver<190||ver>220)bmc=g();
+  const bo=g();g();const to=g(),mo=g(),vo=g();if(ver<190)g();const fo=g();
+  if(ver<190)throw new Error('MOD version '+ver+' (<190) mesh layout not supported');
+  const f4=(o,k)=>dv.getFloat32(o+k*4,true),a0=bo+n*24+n*64,l0=bo+n*24;
+  const sc=[Math.hypot(f4(a0,0),f4(a0,1),f4(a0,2)),Math.hypot(f4(a0,4),f4(a0,5),f4(a0,6)),Math.hypot(f4(a0,8),f4(a0,9),f4(a0,10))],bm=[f4(a0,12)+f4(l0,12),f4(a0,13)+f4(l0,13),f4(a0,14)+f4(l0,14)];
+  let rt=bo+n*152+256;const remaps=[];
+  for(let k=0;k<bmc&&rt<len;k++){let c,s;if(ver>250){c=d[rt];s=rt+1;rt+=1+Math.max(c,42);}else{c=dv.getUint32(rt,true);s=rt+4;rt+=4+Math.max(c,ver>220?24:32);}remaps.push(Array.from(d.subarray(s,s+Math.min(c,255))));}
+  const names=[];let tp=to;while(tp+64<=mo&&names.length<64){const s=str(d,tp,64).replace(/\0[\s\S]*/,'');if(!/^[\w\\\/.\- ]{3,}$/.test(s))break;names.push(s);tp+=64;}
+  const matTex=[],rl=mo-tp;if(names.length&&nmat&&rl>0&&rl%nmat===0&&rl/nmat>=16){const st=rl/nmat;for(let i=0;i<nmat;i++){let r=null;for(let o=8;o+4<=st;o+=4){const v=dv.getUint32(tp+i*st+o,true);if(v>=1&&v<=names.length){r=names[v-1];break;}}matTex.push(r);}}
+  const stride=ver===237?80:48+(v2?8:0),parts=[],unk=new Set(),strips=ver>220||ver===212;
+  const rd=(o,t)=>t==='f'?dv.getFloat32(o,true):t==='s16'?dv.getInt16(o,true)/32767:t==='u8'?d[o]:t==='h'?hf(dv.getUint16(o,true)):t==='u16'?dv.getUint16(o,true):d[o]<<24>>24;
+  for(let i=0;i<nm;i++){const q=mo+i*stride;let vc,mat,lod,bs,vs,vof,bt,fof,fc,vb=0,rid;
+    if(ver===237){vc=dv.getUint16(q+2,true);lod=dv.getUint32(q+8,true);bs=d[q+14];vs=dv.getUint32(q+16,true);vof=dv.getUint32(q+20,true);bt=dv.getUint32(q+24,true);fof=dv.getUint32(q+28,true);fc=dv.getUint32(q+32,true);vb=dv.getUint32(q+36,true);rid=d[q+40];mat=0;}
+    else{vc=dv.getUint16(q+2,true);mat=dv.getUint16(q+5,true);lod=d[q+7];bs=d[q+10];vs=dv.getUint32(q+12,true);vof=dv.getUint32(q+16,true);bt=dv.getUint32(q+20,true);fof=dv.getUint32(q+24,true);fc=dv.getUint32(q+28,true);rid=d[q+37];}
+    const key=bt.toString(16),Ly=LAY[key];if(!Ly){unk.add(key);continue;}
+    const vbase=vo+vof+bs*(vs+vb);if(!vc||!bs||vbase+vc*bs>len)continue;
+    const pos=new Float32Array(vc*3),uv=new Float32Array(vc*2),bi=new Int16Array(vc*4).fill(-1),bw=new Float32Array(vc*4),rm=remaps[rid];
+    for(let v=0;v<vc;v++){const o=vbase+v*bs;
+      for(let k=0;k<3;k++){let x=rd(o+Ly.p[0]+k*(Ly.p[1]==='f'?4:2),Ly.p[1]);if(Ly.p[2])x=x*sc[k]+bm[k];pos[v*3+k]=x;}
+      if(Ly.u.length){const u=Ly.u[0],z=u[1]==='f'?4:2;uv[v*2]=rd(o+u[0],u[1]);uv[v*2+1]=rd(o+u[0]+z,u[1]);}
+      if(!Ly.cx&&Ly.i.length&&Ly.i.length===Ly.w.length){const inf=[];
+        for(let k=0;k<Ly.i.length;k++){let id=Math.round(rd(o+Ly.i[k][0],Ly.i[k][1])),w=rd(o+Ly.w[k][0],Ly.w[k][1]);if(Ly.w[k][1]==='u8')w/=255;if(!(w>0.003))continue;
+          if(rm)id=rm[id];if(id===undefined||id>=n)continue;const e=inf.find(x=>x[0]===id);if(e)e[1]+=w;else inf.push([id,w]);}
+        inf.sort((a,b)=>b[1]-a[1]);const s=inf.slice(0,4).reduce((a,x)=>a+x[1],0)||1;inf.slice(0,4).forEach((x,k)=>{bi[v*4+k]=x[0];bw[v*4+k]=x[1]/s;});}}
+    const fp=fo+fof*2,idx=[];
+    if(strips)for(const t of stripsOf(dv,len,fp,fc))idx.push(...t);else for(let t=0;t<Math.floor(fc/3)&&fp+t*6+6<=len;t++)for(let k=0;k<3;k++)idx.push(dv.getUint16(fp+t*6+k*2,true));
+    const tris=[];for(let t=0;t+2<idx.length;t+=3){const a=idx[t]-vs,b=idx[t+1]-vs,c=idx[t+2]-vs;if(a<0||b<0||c<0||a>=vc||b>=vc||c>=vc||a===b||b===c||a===c)continue;tris.push(a,b,c);}
+    parts.push({mat,lod,n:vc,pos,uv,bi,bw,tris:Uint32Array.from(tris),skin:bi[0]>=0,key});}
+  return{parts,unk:[...unk],matTex,names,nmat};
 }
-function selectNode(id){selId=id;showDetail(byId.get(id));render();}
-async function showDetail(n){
-  $('detail').style.display='';
-  $('detail-size').textContent=n.type==='file'?fmt(n.size):'';
-  const rows=[['Name',n.name],['Type',n.type==='file'?'File':'Folder']];
-  if(n.type==='file'){rows.push(['File offset',h8(n.off)],['Size',h8(n.size)+' ('+fmt(n.size)+')']);}
-  if(n.info)rows.push(...n.info);
-  setMeta('detail-meta',rows);
-  const btn=$('dl-btn'),hv=$('hexview');
-  if(n.type==='file'){
-    btn.style.display='';btn.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file.slice(n.off,n.off+n.size));a.download=n.name.replace(/[\\/:*?"<>|()\s]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
-    const u=await rd(n.off,Math.min(n.size,512));
-    hv.textContent=hexDump(u)+(n.size>512?`… (${fmt(n.size)} total, first 512 B shown)`:'');
-  }else{btn.style.display='none';hv.textContent='';}
+function buildMesh(){
+  MESH=null;FIT=null;$('lod').innerHTML='';$('mats').innerHTML='';
+  if(!mod||flat)return;let m=null,err='';
+  try{m=readMesh(mod.d);}catch(e){err=e.message;}
+  const add=t=>$('xmsg').insertAdjacentHTML('beforeend',`<div class="status warn">${esc(t)}</div>`);
+  if(!m||!m.parts.length){add('No mesh drawn: '+(err||'no mesh parts decoded')+(m&&m.unk.length?' (unknown vertex formats: '+m.unk.join(', ')+')':''));return;}
+  if(m.unk.length)add('Skipped mesh parts with unknown vertex formats: '+m.unk.join(', '));
+  MESH=m;BW=pose([]);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  m.parts.forEach(P=>{for(let i=0;i<P.n;i++)for(let k=0;k<3;k++){const v=P.pos[i*3+k];if(isFinite(v)){lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v);}}});
+  FIT={c:lo.map((v,k)=>(v+hi[k])/2),r:Math.max(Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/2,1e-3)};
+  const lods=[...new Set(m.parts.map(p=>p.lod))].sort((a,b)=>a-b),tri=l=>m.parts.filter(p=>p.lod===l).reduce((s,p)=>s+p.tris.length,0),best=lods.reduce((a,b)=>tri(b)>tri(a)?b:a);
+  $('lod').innerHTML='<option value="all">All</option>'+lods.map(l=>`<option value="${l}">${l} (${tri(l)/3|0} tris)</option>`).join('');$('lod').value=String(best);
+  const tl=F.map((e,i)=>e.tag==='TEX'?i:-1).filter(i=>i>=0),base=n=>n.split(/[\\/]/).pop().replace(/\.\w+$/,'').toLowerCase(),mats=[...new Set(m.parts.map(p=>p.mat))].sort((a,b)=>a-b);
+  TEXSEL={};mats.forEach(mi=>{let g=-1;const nm=m.matTex[mi];if(nm)g=tl.find(i=>base(F[i].name)===base(nm));if(g===undefined||g<0)g=tl.length?tl[mi%tl.length]:-1;TEXSEL[mi]=g;});
+  $('mats').innerHTML=mats.map(mi=>`<label>Material ${mi}<select class="sel" data-m="${mi}"><option value="-1">— flat grey —</option>${tl.map(i=>`<option value="${i}"${TEXSEL[mi]===i?' selected':''}>${esc(F[i].name.split(/[\\/]/).pop())}</option>`).join('')}</select></label>`).join('');
+  $('mats').querySelectorAll('select').forEach(s=>s.onchange=()=>{TEXSEL[s.dataset.m]=+s.value;});
+}
+const qmat=q=>{const[x,y,z,w]=q;return[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];};
+function texIm(fi){if(fi<0)return null;try{const c=tex(F[fi]);if(!c.im)c.im={w:c.width,h:c.height,d:c.getContext('2d').getImageData(0,0,c.width,c.height).data};return c.im;}catch(e){return null;}}
+function drawMesh(W,pr,sc,ox,oy){
+  const CW=cv.width,CH=cv.height;if(!IMB||IMB.width!==CW||IMB.height!==CH){IMB=cx.createImageData(CW,CH);ZB=new Float32Array(CW*CH);}
+  IMB.data.fill(0);ZB.fill(-1e9);
+  const M=bones.map((b,i)=>{const B=BW[i],w=W[i],R=qmat(qm(w.q,[-B.q[0],-B.q[1],-B.q[2],B.q[3]])),bp=B.p;
+    return{R,t:[w.p[0]-(R[0]*bp[0]+R[1]*bp[1]+R[2]*bp[2]),w.p[1]-(R[3]*bp[0]+R[4]*bp[1]+R[5]*bp[2]),w.p[2]-(R[6]*bp[0]+R[7]*bp[1]+R[8]*bp[2]),],hide:w.hide};});
+  const lod=$('lod').value,fv=$('fv').checked,data=IMB.data;
+  for(const P of MESH.parts){if(lod!=='all'&&String(P.lod)!==lod)continue;
+    const sx=new Float32Array(P.n),sy=new Float32Array(P.n),sd=new Float32Array(P.n),hid=new Uint8Array(P.n);
+    for(let v=0;v<P.n;v++){const x=P.pos[v*3],y=P.pos[v*3+1],z=P.pos[v*3+2];let X=x,Y=y,Z=z;
+      if(P.skin&&P.bi[v*4]>=0){X=Y=Z=0;let top=-1,tw=-1;for(let k=0;k<4;k++){const b=P.bi[v*4+k];if(b<0)break;const w=P.bw[v*4+k],m=M[b],R=m.R;
+        X+=w*(R[0]*x+R[1]*y+R[2]*z+m.t[0]);Y+=w*(R[3]*x+R[4]*y+R[5]*z+m.t[1]);Z+=w*(R[6]*x+R[7]*y+R[8]*z+m.t[2]);if(w>tw){tw=w;top=b;}}
+        if(top>=0&&M[top].hide)hid[v]=1;}
+      const r=pr([X,Y,Z]);sx[v]=r[0]*sc+ox;sy[v]=r[1]*sc+oy;sd[v]=r[2];}
+    const tx=texIm(TEXSEL[P.mat]===undefined?-1:TEXSEL[P.mat]),uv=P.uv,tr=P.tris;
+    for(let t=0;t<tr.length;t+=3){const a=tr[t],b=tr[t+1],c=tr[t+2];if(hid[a]||hid[b]||hid[c])continue;
+      const x0=sx[a],y0=sy[a],x1=sx[b],y1=sy[b],x2=sx[c],y2=sy[c],ar=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(Math.abs(ar)<1e-3)continue;
+      const ux=x1-x0,uy=y1-y0,uz=sd[b]-sd[a],vx=x2-x0,vy=y2-y0,vz=sd[c]-sd[a];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const nl=Math.hypot(nx,ny,nz)||1;
+      const sh=.5+.5*Math.abs((nx*.3-ny*.5+nz*.8)/nl/.99),ia=1/ar;
+      const mnx=Math.max(0,Math.floor(Math.min(x0,x1,x2))),mxx=Math.min(CW-1,Math.ceil(Math.max(x0,x1,x2))),mny=Math.max(0,Math.floor(Math.min(y0,y1,y2))),mxy=Math.min(CH-1,Math.ceil(Math.max(y0,y1,y2)));
+      for(let y=mny;y<=mxy;y++)for(let x=mnx;x<=mxx;x++){const px=x+.5,py=y+.5,w0=((x1-px)*(y2-py)-(x2-px)*(y1-py))*ia,w1=((x2-px)*(y0-py)-(x0-px)*(y2-py))*ia,w2=1-w0-w1;if(w0<0||w1<0||w2<0)continue;
+        const z=w0*sd[a]+w1*sd[b]+w2*sd[c],i=y*CW+x;if(z<=ZB[i])continue;let r=200,g=200,bl=205;
+        if(tx){let u=w0*uv[a*2]+w1*uv[b*2]+w2*uv[c*2],v=w0*uv[a*2+1]+w1*uv[b*2+1]+w2*uv[c*2+1];if(fv)v=1-v;
+          const ix=(((Math.floor(u*tx.w))%tx.w)+tx.w)%tx.w,iy=(((Math.floor(v*tx.h))%tx.h)+tx.h)%tx.h,o=(iy*tx.w+ix)*4;if(tx.d[o+3]<128)continue;r=tx.d[o];g=tx.d[o+1];bl=tx.d[o+2];}
+        ZB[i]=z;const q=i*4;data[q]=r*sh;data[q+1]=g*sh;data[q+2]=bl*sh;data[q+3]=255;}}}
+  cx.putImageData(IMB,0,0);
 }
 
-const dz=$('drop');
-dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');});
-dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-$('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
-</script>
-</body>
-</html>
+// ---------- render ----------
+const cv=$('cv'),cx=cv.getContext('2d');
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n)||'#888';}
+function draw(){
+  cx.clearRect(0,0,cv.width,cv.height);if(!bones.length)return;
+  const W=pose(),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),mr=$('mir').checked?-1:1;
+  const pr=p=>{const x=p[0]*mr*cy+p[2]*sy,z=-p[0]*mr*sy+p[2]*cy;return[x,-(p[1]*cp-z*sp),z*cp+p[1]*sp];};
+  const P=W.map(w=>pr(w.p));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+  let sc=Math.min(cv.width*.85/Math.max(x1-x0,1e-3),cv.height*.85/Math.max(y1-y0,1e-3)),ox=cv.width/2-(x0+x1)/2*sc,oy=cv.height/2-(y0+y1)/2*sc;
+  const showM=MESH&&$('mesh').checked;if(showM){const c=pr(FIT.c);sc=Math.min(cv.width,cv.height)*.45/FIT.r;ox=cv.width/2-c[0]*sc;oy=cv.height/2-c[1]*sc;drawMesh(W,pr,sc,ox,oy);}
+  if(showM&&!$('bn').checked)return;
+  const ix=new Map(bones.map((b,i)=>[b.id,i]));cx.strokeStyle=css('--line').trim();cx.lineWidth=2;cx.fillStyle=css('--joint').trim();cx.font='11px monospace';
+  bones.forEach((b,i)=>{const pi=b.par<0?undefined:ix.get(b.par);if(pi!==undefined){cx.globalAlpha=W[i].hide?.15:1;cx.beginPath();cx.moveTo(P[pi][0]*sc+ox,P[pi][1]*sc+oy);cx.lineTo(P[i][0]*sc+ox,P[i][1]*sc+oy);cx.stroke();cx.globalAlpha=1;}});
+  bones.forEach((b,i)=>{const X=P[i][0]*sc+ox,Y=P[i][1]*sc+oy;cx.globalAlpha=W[i].hide?.15:1;cx.beginPath();cx.arc(X,Y,3,0,7);cx.fill();if($('lbl').checked){cx.fillStyle=css('--text-secondary').trim();cx.fillText(b.id,X+5,Y-4);cx.fillStyle=css('--joint').trim();}cx.globalAlpha=1;});
+}
+let lt=0;
+function tick(ts){requestAnimationFrame(tick);const dt=Math.min(ts-lt,100);lt=ts;
+  if($('p3').style.display==='none')return;
+  if(playing&&layers.length){const mx_=layers.reduce((m,L)=>Math.max(m,L.a.frames),1);T+=dt*.03*(+$('speed').value);if(T>=mx_)T-=mx_;}
+  $('scrub').value=Math.floor(T);
+  $('meta').innerHTML=[['Frame',Math.floor(T)],['Layers',layers.length],['Bones',bones.length],['Skeleton',mod?mod.name.split(/[\\/]/).pop():'LMT IDs']].map(([l,v])=>`<div class="metric"><div>${l}</div><div>${esc(v)}</div></div>`).join('');
+  draw();}
+let drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);};cv.onpointerup=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pit=Math.max(-1.5,Math.min(1.5,pit+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];};
+
+// ---------- wiring ----------
+function showTab(n){[1,2,3].forEach(i=>{$('p'+i).style.display=i===n?'':'none';$('t'+i).classList.toggle('on',i===n);});if(n===2)renderTex();}
+[1,2,3].forEach(i=>$('t'+i).onclick=()=>showTab(i));
+$('flt').oninput=renderList;$('ms').onchange=()=>{loadModel();};$('ls').onchange=loadLmt;
+$('tfmt').onchange=$('tflip').onchange=renderTex;
+$('only').onclick=setOnly;
+$('over').onclick=()=>{const L=mk();if(!L)return;layers.push(L);renderLayers();updInfo();};
+$('reset').onclick=()=>{layers=[];T=0;renderLayers();updInfo();};
+$('reload').onclick=()=>{if(lastA===null)return;$('as').value=lastA;layers=[];setOnly();};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+const stp=d=>{playing=false;$('play').textContent='Play';const m=layers.reduce((a,L)=>Math.max(a,L.a.frames),1);T=(Math.floor(T)+d+m)%m;};
+$('prev').onclick=()=>stp(-1);$('next').onclick=()=>stp(1);
+$('scrub').oninput=()=>{playing=false;$('play').textContent='Play';T=+$('scrub').value;};
+const drop=$('drop'),fin=$('fin');
+async function loadFile(f){setMsg('Reading '+f.name+'…','warn');try{await openArc(f.name,await f.arrayBuffer());}catch(e){setMsg(e.message,'err');}}
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('dragover');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('dragover'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dragover');if(e.dataTransfer.files.length)loadFile(e.dataTransfer.files[0]);});
+fin.addEventListener('change',()=>{if(fin.files.length)loadFile(fin.files[0]);fin.value='';});
+requestAnimationFrame(tick);
+</script></body></html>
