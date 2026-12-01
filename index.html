@@ -206,7 +206,7 @@ function loadModel(){
   const i=+$('ms').value;mod=i>=0?F[i]:null;bones=[];RM=null;flat=false;let note='';
   if(mod){try{const r=parseMod(mod.d);if(r){bones=r.bones;RM=r.rm;}}catch(e){}if(!bones.length)note='MOD bone table not found — using LMT bone IDs as a flat set.';}
   if(!bones.length)bonesFromLmt();
-  $('xmsg').innerHTML=note?`<div class="status warn">${esc(note)}</div>`:'';buildMesh();updInfo();
+  $('xmsg').innerHTML=note?`<div class="status warn">${esc(note)}</div>`:'';try{buildMesh();}catch(e){$('xmsg').insertAdjacentHTML('beforeend',`<div class="status err">Mesh setup failed: ${esc(e.message)}</div>`);}updInfo();
 }
 function bonesFromLmt(){
   flat=true;if(!lmt)return;const ids=new Set();lmt.anims.forEach(a=>a.tracks.forEach(t=>{if(t.id!==255&&t.id!==0xffffffff)ids.add(t.id);}));
@@ -341,6 +341,8 @@ function readMesh(d){
     parts.push({mat,lod,n:vc,pos,uv,bi,bw,tris:Uint32Array.from(tris),skin:bi[0]>=0,key});}
   return{parts,unk:[...unk],matNames,nmat};
 }
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u,s,e){let c=~0;for(let i=s;i<e;i++)c=crcT[(c^u[i])&255]^(c>>>8);return ~c>>>0;}
 function parseMrl(d){const dv=dvOf(d),nm=dv.getUint32(8,true),nt=dv.getUint32(12,true),to=dv.getUint32(20,true),mo=dv.getUint32(24,true),tex=[],mats=new Map();
   for(let i=0;i<nt;i++){const o=to+i*76;if(o+76>d.length)break;tex.push(dv.getUint32(o,true)?str(d,o+12,64).replace(/\0[\s\S]*/,''):'');}
   for(let i=0;i<nm;i++){const o=mo+i*60;if(o+60>d.length)break;const co=dv.getUint32(o+52,true);if(co+20<=d.length)mats.set(dv.getUint32(o+4,true),tex[dv.getUint32(co+16,true)-1]||'');}
