@@ -1,411 +1,296 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17171a">
-<title>DRO Button Maker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>webAO theme customizer</title>
+<link rel="stylesheet" href="styles/default.css">
+<link rel="stylesheet" href="styles/client.css">
+<link rel="stylesheet" href="styles/chatbox/aa.css">
 <style>
-:root{--bg:#f5f5f7;--fg:#1c1c1e;--card:#fff;--ac:#c2185b;--bd:#d0d0d5;--mut:#6b6b73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#17171a;--fg:#ececf0;--card:#232328;--ac:#f06292;--bd:#3a3a42;--mut:#9a9aa5}}
+:root{--tl:#009688;--ln:#4a4a4a;--mu:#b3b3b3;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:12px}
-h1{font-size:18px;margin:4px 0 10px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button,.btn{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
-button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
-button:active{opacity:.7}
-button:disabled{opacity:.4}
-input[type=text],input[type=number]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:9px;min-height:44px;width:100%}
-input[type=range]{width:100%}
-label{font-size:13px;color:var(--mut)}
-.stage{background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/16px 16px;border-radius:8px;text-align:center;line-height:0;overflow:hidden}
-#cv{touch-action:none;max-width:100%;max-height:60vh;cursor:move}
-#st{font-size:13px;color:var(--mut);margin:6px 0}
-.chip{padding:6px 12px;min-height:36px;border-radius:99px;font-size:13px}
-.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px}
-.grow{flex:1;min-width:140px}
-#pv{image-rendering:pixelated;width:120px;height:120px;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/12px 12px;border-radius:8px}
-.opt{display:flex;align-items:center;gap:6px}
-.hide{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:#212121;color:#fff;font:14px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(320px,580px) 1fr;gap:20px;padding:12px 10px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:16px;margin:0}
+.top select{width:auto;border:0;background:none;color:#fff;font-size:13px;font-style:italic}
+.top select option{background:#212121}
+details{border-top:1px solid #333;padding:12px 12px 4px}
+summary{cursor:pointer;font-size:12px;list-style:none;display:flex;justify-content:space-between;margin-bottom:14px}
+summary::after{content:"\2303";font-size:14px}details:not([open]) summary::after{transform:rotate(180deg)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;padding-bottom:14px}
+.w{grid-column:1/-1}
+.of{position:relative;border:1px solid var(--ln);border-radius:4px;padding:16px 10px 6px}
+.of>span{position:absolute;top:3px;left:10px;font-size:10px;color:var(--mu)}
+.ul>span,.rg>span,.rd>span{display:block;font-size:11px;color:var(--mu)}
+input[type=text],select{width:100%;background:none;color:#fff;border:0;font:inherit;padding:2px 0;outline:0}
+.ul input,.ul select,.ul .urow{border-bottom:1px solid #777}
+.ul select option{background:#212121}
+.urow{display:flex;gap:6px}.urow input{flex:1}
+.urow button{background:none;border:0;color:var(--tl);cursor:pointer;font:inherit;font-size:12px}
+.cb{display:flex;align-items:center;gap:8px}
+input[type=color]{width:20px;height:20px;padding:0;border:1px solid #fff;border-radius:3px;background:none}
+.cb code{font:13px Roboto,sans-serif;text-transform:uppercase}
+.rg{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+.rg>span{grid-column:1/-1;font-size:13px;color:#fff;margin-bottom:6px}
+.rg output{font-size:12px;min-width:34px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;height:2px;background:var(--tl);width:100%;margin:8px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--tl)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--tl);border:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--tl)}
+.rd label,.chk{display:inline-flex;gap:8px;align-items:center;margin-right:14px;font-size:13px}
+.btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 12px}
+.btn{background:none;border:1px solid var(--tl);color:var(--tl);padding:5px 12px;border-radius:3px;font:500 12px Roboto,sans-serif;text-transform:uppercase;cursor:pointer}
+.btn.fill{background:var(--tl);color:#fff}
+#status{font-size:12px;color:var(--mu)}
+textarea{width:100%;height:150px;background:#1a1a1a;color:#fff;border:1px solid var(--ln);font:12px Consolas,monospace}
+#side{min-width:0}
+#sticky{position:sticky;top:10px;display:grid;gap:12px}
+#stage{background:#242424;overflow:hidden}
+#client_background{background:#2a2a2a}
+#buttons{padding:6px}
+.pv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pv2{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mu)}
+.pv2 input[type=range]{width:90px}
+#pvx{display:none}
 </style>
+<style id="live"></style><style id="pvx"></style>
 </head>
 <body>
 <main>
-<h1>DRO Button Maker</h1>
-
-<div class="card">
-  <div class="row">
-    <button class="pri" id="bFolder">Choose character folder</button>
-    <button id="bFiles">Files / ZIP</button>
+<div id="side">
+  <div class="top"><h1>Edit Client Theme</h1><select id="preset"></select></div>
+  <div id="form"></div>
+  <div class="btns">
+    <button class="btn fill" id="apply">Edit</button><button class="btn" id="cancel">Cancel</button>
+    <label class="chk"><input type="checkbox" id="enabled">Use in client</label><span id="status"></span>
   </div>
-  <div id="st">Pick a folder containing char.ini or char.json, or a ZIP of it. If your browser can’t pick folders, choose the files instead.</div>
-  <input type="file" id="inFolder" webkitdirectory multiple class="hide">
-  <input type="file" id="inFiles" multiple class="hide">
 </div>
-
-<div id="work" class="hide">
-  <div class="card">
-    <div class="stage"><canvas id="cv"></canvas></div>
-    <div class="row" style="margin-top:8px">
-      <button id="bPrev">◀ Previous</button>
-      <button id="bSkip">Skip ▶</button>
-      <span id="frames" class="row hide"><button id="fPrev">⏪ Frame</button><button id="fNext">Frame ⏩</button></span>
-    </div>
-    <div id="layers" class="row" style="margin-top:8px"></div>
-  </div>
-
-  <div class="card">
-    <div class="row" style="align-items:flex-start">
-      <div class="grow">
-        <label>Cutter size: <b id="sz">0</b> px (pinch or slide)</label>
-        <input type="range" id="sSize" min="1" max="100" value="50">
-        <div class="row" style="margin-top:6px">
-          <button id="m1">−1</button><button id="p1">+1</button>
-          <label class="opt"><input type="checkbox" id="guides"> Guides</label>
-        </div>
+<div id="sticky">
+  <div id="stage">
+    <div id="client_background"><div id="client_gamewindow">
+      <div id="client_chatcontainer" style="font-size:12px;opacity:1">
+        <div id="client_chatdecoration"></div>
+        <div id="client_name"><p id="client_inner_name"></p></div>
+        <div id="client_chat"><p id="client_inner_chat"></p><div id="client_chatwaiting">&#9658;</div></div>
       </div>
-      <div class="pad">
-        <span></span><button id="nU">↑</button><span></span>
-        <button id="nL">←</button><button id="nD">↓</button><button id="nR">→</button>
-      </div>
+    </div></div>
+    <div id="client_bars">
+      <span id="client_defense_hp" class="health-box"><div class="health-bar"></div></span>
+      <span id="client_prosecutor_hp" class="health-box"><div class="health-bar"></div></span>
     </div>
-    <div class="row" style="margin-top:6px"><label>Nudge step</label>
-      <button class="chip on" data-step="1">1 px</button><button class="chip" data-step="10">10 px</button></div>
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <button data-o="bg">Background</button><button data-o="fg">Foreground</button>
-      <button data-o="sel">Selected</button><button data-o="mask">Mask</button>
-    </div>
-    <div id="optst" class="row" style="font-size:13px;color:var(--mut);margin:6px 0"></div>
-    <input type="file" id="inOpt" accept="image/*" class="hide">
-    <div class="row">
-      <div class="grow"><label>Button name (&lt;num&gt;, &lt;name&gt; allowed)</label><input type="text" id="tname"></div>
-      <div style="width:90px"><label>Size</label><input type="number" id="size" value="40" min="1" max="512"></div>
+    <div id="buttons">
+      <button class="client_button" id="button_1">Hold it!</button>
+      <button class="client_button" id="button_2">Objection!</button>
+      <button class="client_button" id="button_3">Take That!</button>
+      <button class="client_button">Flip</button>
     </div>
   </div>
-
-  <div class="card">
-    <div class="row">
-      <canvas id="pv" width="40" height="40"></canvas>
-      <div class="grow">
-        <button class="pri" id="bGen" style="width:100%">Generate button</button>
-        <div style="height:8px"></div>
-        <button id="bZip" style="width:100%" disabled>Download ZIP (0)</button>
-      </div>
-    </div>
+  <div class="pv">
+    <label class="chk"><input type="checkbox" id="shB" checked>Show Boundaries</label>
+    <label class="chk"><input type="checkbox" id="shN" checked>Show Nameplate</label>
+    <label class="chk"><input type="checkbox" id="shX" checked>Show Next Button</label>
+  </div>
+  <div class="rd"><span style="font-size:13px;color:var(--mu);display:block;margin-bottom:4px">Color Preview</span>
+    <label><input type="radio" name="cp" value="text_white" checked>Default</label><label><input type="radio" name="cp" value="text_red">Red</label><label><input type="radio" name="cp" value="text_green">Green</label><label><input type="radio" name="cp" value="text_blue">Blue</label></div>
+  <div class="g" style="padding:0">
+    <div class="of"><span>Text Preview</span><input type="text" id="pvt" value="This is sample text"></div>
+    <div class="of"><span>Nameplate Preview</span><input type="text" id="pvn" value="Phoenix"></div>
+  </div>
+  <div class="pv2">
+    <label>Preview backdrop <input type="color" id="pvbg" value="#2a2a2a"></label>
+    <button class="btn" id="pvup">Upload backdrop</button>
+    <label>Defense <input type="range" id="pvd" min="0" max="10" value="8"></label>
+    <label>Prosecutor <input type="range" id="pvp" min="0" max="10" value="4"></label>
   </div>
 </div>
 </main>
-
 <script>
-const $=s=>document.querySelector(s);
-const PRE=["/(a)","/(a)/","/"],SUF=[".webp",".apng",".gif",".png"];
-let files=new Map(),base=new Map(),paths=[],emotes=[],layerNames=[],isJson=false;
-let idx=0,comps=[],frame=0,comp=null,cut={x:0,y:0,s:0},step=1,vis=new Set(),out=new Map();
-const opt={bg:null,fg:null,sel:null,mask:null};
-const cache=new WeakMap();
-const status=t=>$('#st').textContent=t;
-
-/* ---------- paths & lookup ---------- */
-const fmt=p=>{p=p.replace(/\\/g,"/");while(p.includes("//"))p=p.replace(/\/\//g,"/");return p.replace(/^\.?\//,"")};
-function find(list){
-  for(const p of list)for(const s of SUF){const f=files.get(fmt(p).toLowerCase()+s);if(f)return f}
-  for(const p of list)for(const s of SUF){const f=base.get(fmt(p).toLowerCase().split("/").pop()+s);if(f)return f}
-  return null;
-}
-function buildPaths(o,sub,name){
-  const r=[];
-  for(const p of PRE){const pp=p+name;r.push(`${o}/${pp}`,`${o}/${sub}/${pp}`,pp,`${sub}/${pp}`)}
-  return r;
-}
-const locate=(e,c)=>isJson?find(buildPaths(e.dir.replace(/\/emotions$/,""),c.layer,c.stem)):find(PRE.map(p=>p+c.stem));
-
-/* ---------- ZIP ---------- */
-async function unzip(f){
-  const b=new Uint8Array(await f.arrayBuffer()),v=new DataView(b.buffer),dec=new TextDecoder(),res=[];
-  let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
-  if(e<0)return res;
-  const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);
-  for(let i=0;i<n;i++){
-    const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
-    const name=dec.decode(b.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
-    if(name.endsWith("/")||name.startsWith("__MACOSX"))continue;
-    const s=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=b.subarray(s,s+cs);
-    if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-    res.push([name,new File([d],name.split("/").pop())]);
-  }
-  return res;
-}
-const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-const crc=u=>{let c=-1;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(~c)>>>0};
-function makeZip(map){
-  const enc=new TextEncoder(),parts=[],cen=[];let off=0,cs=0;
-  for(const[n,d]of map){
-    const nb=enc.encode(n),c=crc(d);
-    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
-    parts.push(h,nb,d);
-    const k=new DataView(new ArrayBuffer(46));k.setUint32(0,0x02014b50,true);k.setUint16(4,20,true);k.setUint16(6,20,true);k.setUint16(8,0x0800,true);k.setUint32(16,c,true);k.setUint32(20,d.length,true);k.setUint32(24,d.length,true);k.setUint16(28,nb.length,true);k.setUint32(42,off,true);
-    cen.push(k,nb);off+=30+nb.length+d.length;cs+=46+nb.length;
-  }
-  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,map.size,true);e.setUint16(10,map.size,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
-  return new Blob([...parts,...cen,e],{type:"application/zip"});
-}
-
-/* ---------- registry parsing ---------- */
-async function ingest(list){
-  status("Reading files…");
-  let arr=[];
-  for(const f of list){
-    if(/\.zip$/i.test(f.name)){try{arr.push(...await unzip(f))}catch(e){status("Couldn’t read that ZIP.");return}}
-    else arr.push([f.webkitRelativePath||f.name,f]);
-  }
-  const regs=arr.filter(([p])=>/(^|\/)char\.(ini|json)$/i.test(p)).sort((a,b)=>a[0].split("/").length-b[0].split("/").length);
-  if(!regs.length){status("No char.ini or char.json found in that selection.");return}
-  const root=regs[0][0].replace(/[^/]*$/,"");
-  files=new Map();base=new Map();paths=[];
-  for(const[p,f]of arr){
-    if(!p.toLowerCase().startsWith(root.toLowerCase()))continue;
-    const rel=p.slice(root.length);paths.push(rel);
-    files.set(rel.toLowerCase(),f);base.set(rel.toLowerCase().split("/").pop(),f);
-  }
-  const jsonF=files.get("char.json"),iniF=files.get("char.ini");
-  emotes=[];layerNames=[];vis=new Set();out.clear();updZip();
-  try{
-    if(jsonF&&paths.some(p=>/^outfits\//i.test(p)))await parseJson(jsonF);
-    if(!emotes.length&&iniF)await parseIni(iniF);
-  }catch(e){status("Couldn’t parse the character file: "+e.message);return}
-  if(!emotes.length){status("The character file has no emotes.");return}
-  $("#tname").value=isJson?"<num>":"button<num>_off";
-  $("#work").classList.remove("hide");
-  renderLayers();
-  show(0);
-}
-async function parseIni(f){
-  isJson=false;
-  const kv={};let sec="";
-  for(let l of(await f.text()).split(/\r?\n/)){
-    l=l.trim();let m=l.match(/^\[(.+)\]$/);
-    if(m){sec=m[1].toLowerCase();continue}
-    if(sec!=="emotions")continue;
-    m=l.match(/^(\d+)\s*=\s*(.*)$/);if(m)kv[m[1]]=m[2];
-  }
-  for(let i=1;kv[i]!==undefined;i++){
-    const parts=kv[i].replace(/\\/g,"/").split("#"),name=parts[0],path=parts[2]??name;
-    emotes.push({name,dir:"emotions",comps:[{stem:path.split("/").pop(),layer:""}]});
-  }
-}
-async function parseJson(f){
-  isJson=true;
-  const cj=JSON.parse(await f.text());
-  const sys=[];
-  for(const p of paths){const m=p.match(/^outfits\/([^/]+)\//i);if(m&&!sys.includes(m[1]))sys.push(m[1])}
-  const order=Array.isArray(cj.outfit_order)?cj.outfit_order:[];
-  const outfits=[...order,...sys.filter(o=>!order.includes(o))];
-  const ls=new Set();
-  for(const o of outfits){
-    const of=files.get(`outfits/${o}/outfit.json`.toLowerCase());if(!of)continue;
-    const oj=JSON.parse(await of.text());
-    const layers=oj.layers||[];
-    for(const je of oj.emotes||[]){
-      const name=je.name??"",comps=[{stem:je.image??name,layer:""}];
-      for(const L of layers){
-        const ln=L.name??"";
-        if(ln&&je[ln]!==undefined){
-          const off=L.offset||{};
-          comps.push({stem:je[ln],layer:ln,cx:off.x,cy:off.y,cw:off.width,ch:off.height});ls.add(ln);
-        }
-      }
-      emotes.push({name,dir:`outfits/${o}/emotions`,comps});
-    }
-  }
-  layerNames=[...ls];
-}
-
-/* ---------- image decoding ---------- */
-const mime=n=>({png:"image/png",apng:"image/png",gif:"image/gif",webp:"image/webp"}[n.split(".").pop().toLowerCase()]||"image/png");
-async function decode(f){
-  if(cache.has(f))return cache.get(f);
-  let fr=null;
-  if("ImageDecoder"in window){
-    try{
-      const d=new ImageDecoder({data:await f.arrayBuffer(),type:mime(f.name)});
-      await d.tracks.ready;fr=[];
-      for(let k=0;k<d.tracks.selectedTrack.frameCount;k++){const r=await d.decode({frameIndex:k});fr.push(await createImageBitmap(r.image));r.image.close()}
-    }catch(e){fr=null}
-  }
-  if(!fr||!fr.length)fr=[await createImageBitmap(f)];
-  cache.set(f,fr);return fr;
-}
-
-/* ---------- display ---------- */
-async function show(i,dir=1){
-  for(let n=0;n<emotes.length;n++){
-    idx=(i%emotes.length+emotes.length)%emotes.length;
-    const e=emotes[idx];status(`Loading ${idx+1}/${emotes.length}…`);
-    const cs=[];let ok=true;
-    for(const c of e.comps){
-      const f=locate(e,c);
-      if(!f){if(!cs.length){ok=false;break}continue}
-      try{cs.push({...c,frames:await decode(f)})}catch(err){if(!cs.length){ok=false;break}}
-    }
-    if(ok&&cs.length){comps=cs;frame=0;const m=Math.max(...cs.map(c=>c.frames.length));$("#frames").classList.toggle("hide",m<2);redraw(true);return}
-    i=idx+dir;
-  }
-  status("None of the images could be found.");
-}
-function compose(){
-  const b=comps[0].frames[frame%comps[0].frames.length];
-  const c=document.createElement("canvas");c.width=b.width;c.height=b.height;
-  const g=c.getContext("2d");g.drawImage(b,0,0);
-  for(let i=1;i<comps.length;i++){
-    const k=comps[i];if(!vis.has(k.layer))continue;
-    const fr=k.frames[frame%k.frames.length];
-    g.drawImage(fr,k.cx??0,k.cy??0,k.cw??fr.width,k.ch??fr.height);
-  }
-  return c;
-}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function fit(){
-  const m=Math.min(comp.width,comp.height);
-  cut.s=clamp(Math.round(cut.s||m*.6),1,m);
-  cut.x=clamp(cut.x,0,comp.width-cut.s);cut.y=clamp(cut.y,0,comp.height-cut.s);
-  const r=$("#sSize");r.max=m;r.value=cut.s;$("#sz").textContent=cut.s;
-}
-function redraw(newImg){
-  comp=compose();
-  const cv=$("#cv");
-  if(cv.width!==comp.width||cv.height!==comp.height){cv.width=comp.width;cv.height=comp.height}
-  fit();
-  const e=emotes[idx];
-  status(`${idx+1}/${emotes.length} · ${e.name} · ${comp.width}×${comp.height}`+(comps[0].frames.length>1?` · frame ${frame%comps[0].frames.length+1}/${comps[0].frames.length}`:""));
-  paint();
-}
-function paint(){
-  if(!comp)return;
-  const cv=$("#cv"),g=cv.getContext("2d");
-  g.clearRect(0,0,cv.width,cv.height);g.drawImage(comp,0,0);
-  const sc=cv.getBoundingClientRect().width/cv.width||1,x=Math.round(cut.x),y=Math.round(cut.y),s=cut.s;
-  g.lineWidth=3/sc;g.strokeStyle="#000";g.strokeRect(x,y,s,s);
-  g.lineWidth=1.5/sc;g.strokeStyle="#fff";g.strokeRect(x,y,s,s);
-  if($("#guides").checked){
-    const w=s%2?1:2;g.fillStyle="#f06292";
-    g.fillRect(x+Math.floor((s-w)/2),y,w,s);g.fillRect(x,y+Math.floor((s-w)/2),s,w);
-  }
-  preview();
-}
-function button(on){
-  const S=clamp(+$("#size").value||40,1,512),c=document.createElement("canvas");
-  c.width=c.height=S;const g=c.getContext("2d");g.imageSmoothingQuality="high";
-  if(opt.bg)g.drawImage(opt.bg,0,0,S,S);
-  g.drawImage(comp,Math.round(cut.x),Math.round(cut.y),cut.s,cut.s,0,0,S,S);
-  if(opt.fg)g.drawImage(opt.fg,0,0,S,S);
-  if(on&&opt.sel)g.drawImage(opt.sel,0,0,S,S);
-  if(opt.mask){g.globalCompositeOperation="destination-in";g.drawImage(opt.mask,0,0,S,S)}
-  return c;
-}
-function preview(){
-  const p=$("#pv"),b=button(false);p.width=b.width;p.height=b.height;p.getContext("2d").drawImage(b,0,0);
-}
-function renderLayers(){
-  const box=$("#layers");box.innerHTML="";
-  if(!layerNames.length)return;
-  const l=document.createElement("label");l.textContent="Layers:";box.append(l);
-  for(const n of layerNames){
-    const b=document.createElement("button");b.className="chip"+(vis.has(n)?" on":"");b.textContent=n;
-    b.onclick=()=>{vis.has(n)?vis.delete(n):vis.add(n);b.classList.toggle("on");redraw()};
-    box.append(b);
-  }
-}
-
-/* ---------- cutter controls ---------- */
-function move(dx,dy){cut.x=clamp(cut.x+dx,0,comp.width-cut.s);cut.y=clamp(cut.y+dy,0,comp.height-cut.s);paint()}
-function setSize(v){
-  const o=cut.s;cut.s=v;const cx=cut.x+o/2,cy=cut.y+o/2;cut.x=cx-v/2;cut.y=cy-v/2;fit();paint();
-}
-const ptr=new Map();let d0=0,s0=0;
-const cv=$("#cv");
-cv.onpointerdown=e=>{
-  cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptr.size===2){const[a,b]=[...ptr.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);s0=cut.s}
+const $=s=>document.querySelector(s),esc=v=>String(v).replace(/"/g,'&quot;');
+const AL=[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']];
+// [key,label,type,default,opts,half]  types: txt url(opts=img|font) sel col rng chk rad
+const T={
+'Dialogue Box':[
+ ['name','Name','txt','My theme'],['dbImage','Image URL','url','','img'],
+ ['dbHeight','Box height (% of stage)','rng',40,[25,60,0.5],1],['dbRadius','Corner radius (no image)','rng',2,[0,40,1],1],
+ ['dbBg','Box color (no image)','col','#000010',0,1],['dbAlpha','Box opacity','rng',55,[0,100,5],1],
+ ['dbBorder','Border color','col','#ffffff',0,1],['dbBw','Border width','rng',2,[0,12,1],1]],
+'Text Properties':[
+ ['txFont','Font URL','url','','font'],['txAlign','Text Alignment','sel','left',AL],
+ ['txSize','Font Size','rng',19.2,[8,60,0.1],1],['txLine','Line Height','rng',1,[0.8,2.5,0.05],1],
+ ['txW','Width','rng',99,[20,100,0.1],1],['txH','Height','rng',78,[10,100,0.1],1],
+ ['txTop','Top Position','rng',22,[0,90,0.1],1],['txLeft','Left Position','rng',0.5,[0,80,0.1],1],
+ ['cDef','Default Text','col','#ffffff',0,1],['cRed','Red Text','col','#ff0000',0,1],['cGrn','Green Text','col','#00f700',0,1],['cBlu','Blue Text','col','#6bc6f7',0,1]],
+'Nameplate Properties':[
+ ['nmImage','Image URL','url','','img'],['nmFont','Font URL','url','','font'],['nmAlign','Text Alignment','sel','center',AL],
+ ['nmW','Width','rng',28,[5,100,0.1],1],['nmH','Height','rng',13,[4,40,0.1],1],
+ ['nmSize','Font Size','rng',9.6,[4,60,0.1]],
+ ['nmTop','Top Position','rng',1,[-20,90,0.1],1],['nmLeft','Left Position','rng',0,[0,90,0.1],1],
+ ['nmColor','Name color','col','#ffffff',0,1],['nmBg','Plate color (no image)','col','#3c55ff',0,1],['nmAlpha','Plate opacity','rng',40,[0,100,5],1]],
+'Next Button':[
+ ['nbType','Type','rad','text',[['icon','Icon'],['text','Text'],['invisible','Invisible']]],
+ ['nbImage','Image URL','url','','img'],['nbSize','Icon Size','rng',4,[1,20,0.05],1],['nbAnim','Animation Duration','rng',0.4,[0,2,0.05],1],
+ ['nbTop','Top Position','rng',70,[0,100,0.1],1],['nbLeft','Left Position','rng',93,[0,100,0.1],1]],
+'Background':[
+ ['bgMode','Courtroom','sel','none',[['none','Theme default'],['color','Solid color'],['gradient','Gradient'],['image','Image']]],
+ ['bgColor','Color','col','#1b2a44',0,1],['bgColor2','Gradient end','col','#6a3a8c',0,1],['bgAngle','Gradient angle','rng',160,[0,360,5],1],['bgDim','Darken','rng',0,[0,80,5],1],
+ ['bgImage','Image URL','url','','img'],['bgFit','Image fit','sel','cover',[['cover','Fill'],['contain','Fit'],['100% 100%','Stretch'],['repeat','Tile']]],
+ ['bgHide','Hide the stage image so my background shows','chk',true]],
+'Buttons':[
+ ['btFont','Font URL','url','','font'],['btImage','Image URL','url','','img'],
+ ['btBg','Color','col','#7b2900',0,1],['btText','Text','col','#ffffff',0,1],['btBorder','Border','col','#ffffff',0,1],['btHover','Hover color','col','#9a3a0a',0,1],
+ ['btHoverB','Hover border','col','#ffd081',0,1],['btActive','Pressed color','col','#4a1900',0,1],
+ ['btBw','Border width','rng',1,[0,6,1],1],['btRadius','Corner radius','rng',3,[0,24,1],1],['btSize','Text size','rng',13,[8,22,1],1],
+ ['btPadX','Padding X','rng',15,[2,40,1],1],['btPadY','Padding Y','rng',2,[0,16,1],1],
+ ['btShadow','Shadow','sel','inset',[['none','None'],['inset','Inset'],['drop','Drop'],['glow','Glow']],1],
+ ['btCaps','Uppercase','chk',false],['btShouts','Color the shout buttons separately','chk',false],
+ ['btHold','Hold it','col','#d4a017',0,1],['btObj','Objection','col','#c0392b',0,1],['btTake','Take that','col','#2a6fdb',0,1]],
+'Penalty Bar':[
+ ['hbStyle','Fill style','sel','solid',[['solid','Solid'],['gradient','Gradient'],['striped','Striped'],['segmented','Segmented (10)']]],
+ ['hbDef','Defense fill','col','#169de0',0,1],['hbPro','Prosecutor fill','col','#e01f5f',0,1],['hbTrack','Track','col','#555555',0,1],['hbBorder','Border','col','#aaaaaa',0,1],
+ ['hbWidth','Width','rng',50,[20,100,1],1],['hbHeight','Height','rng',20,[8,48,1],1],['hbBw','Border width','rng',2,[0,8,1],1],['hbRadius','Corner radius','rng',5,[0,24,1],1],
+ ['hbSpeed','Drain speed (s)','rng',1,[0,3,0.1],1],['hbGlow','Glow','chk',false]]
 };
-cv.onpointermove=e=>{
-  if(!comp||!ptr.has(e.pointerId))return;
-  const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptr.size===1){const k=comp.width/cv.getBoundingClientRect().width;move((e.clientX-o[0])*k,(e.clientY-o[1])*k)}
-  else if(ptr.size===2&&d0){const[a,b]=[...ptr.values()];setSize(s0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0)}
+const PRESETS={
+ 'Classic':{},
+ 'Noir':{bgMode:'gradient',bgColor:'#0d0d0d',bgColor2:'#3a3a3a',dbBg:'#000000',dbAlpha:80,dbBorder:'#bbbbbb',cDef:'#f2f2f2',nmBg:'#111111',nmAlpha:90,btBg:'#1d1d1d',btBorder:'#888888',btHover:'#333333',btHoverB:'#ffffff',btShadow:'none',hbDef:'#dddddd',hbPro:'#777777',hbTrack:'#111111',hbStyle:'segmented'},
+ 'Neon':{bgMode:'gradient',bgColor:'#12002b',bgColor2:'#00394d',dbBg:'#08001a',dbAlpha:70,dbBorder:'#00f0ff',cDef:'#e8fcff',nmBg:'#ff00aa',nmAlpha:70,btBg:'#1a0033',btBorder:'#00f0ff',btShadow:'glow',btHover:'#2d0057',btHoverB:'#ff00aa',hbDef:'#00f0ff',hbPro:'#ff00aa',hbTrack:'#0a0018',hbBorder:'#7a5cff',hbGlow:true,hbStyle:'gradient'},
+ 'Parchment':{bgMode:'gradient',bgColor:'#d8c39a',bgColor2:'#a98a58',dbBg:'#f1e4c3',dbAlpha:92,dbBorder:'#5a3b1a',dbBw:4,cDef:'#2d1a08',nmBg:'#5a3b1a',nmAlpha:95,btBg:'#6b4423',btBorder:'#2d1a08',btHover:'#855832',btShadow:'drop',hbDef:'#3b6e8f',hbPro:'#8f3b3b',hbTrack:'#e6d5ab',hbBorder:'#5a3b1a',hbStyle:'striped'},
+ 'Pastel':{bgMode:'gradient',bgColor:'#ffd6e8',bgColor2:'#c9e4ff',dbBg:'#ffffff',dbAlpha:80,dbBorder:'#ff9ac8',dbBw:3,dbRadius:12,cDef:'#4a3a5c',nmBg:'#ff9ac8',nmAlpha:100,btBg:'#ff9ac8',btRadius:14,btHover:'#ffb3d6',btShadow:'drop',hbDef:'#7ec8ff',hbPro:'#ff8fb5',hbTrack:'#ffffff',hbBorder:'#ffffff',hbRadius:12,hbStyle:'gradient'}
 };
-cv.onpointerup=cv.onpointercancel=e=>ptr.delete(e.pointerId);
-cv.onwheel=e=>{e.preventDefault();setSize(cut.s+(e.deltaY<0?1:-1)*(e.shiftKey?10:1))};
-$("#sSize").oninput=e=>setSize(+e.target.value);
-$("#m1").onclick=()=>setSize(cut.s-1);$("#p1").onclick=()=>setSize(cut.s+1);
-$("#nU").onclick=()=>move(0,-step);$("#nD").onclick=()=>move(0,step);
-$("#nL").onclick=()=>move(-step,0);$("#nR").onclick=()=>move(step,0);
-document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{
-  step=+b.dataset.step;document.querySelectorAll("[data-step]").forEach(x=>x.classList.toggle("on",x===b));
+const D={};for(const g of Object.values(T))for(const f of g)D[f[0]]=f[3];
+const KEY='webao_custom_theme',DRAFT='webao_custom_draft';
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return JSON.parse(ls(k)||'null')}catch(e){return null}};
+let s={...D,...(load(DRAFT)||load(KEY)||{})};
+$('#enabled').checked=ls('webao_custom_enabled')==='1';
+
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a/100})`};
+function gen(s){
+ const o=[],h=[];
+ const r=(sel,p)=>{const b=Object.entries(p).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${k}:${v}!important`).join(';');if(b)o.push(`${sel}{${b}}`)};
+ const ff=(id,u,fb)=>{if(!u)return'';h.push(`@font-face{font-family:"${id}";src:url("${u}")}`);return`"${id}",${fb||'sans-serif'}`};
+ const cf=ff('WAO-chat',s.txFont,'"Igiari Cyrillic",sans-serif'),nf=ff('WAO-name',s.nmFont),bf=ff('WAO-btn',s.btFont);
+ // background
+ if(s.bgMode!=='none'){
+  const d=s.bgDim/100,dim=d?`linear-gradient(rgba(0,0,0,${d}),rgba(0,0,0,${d}))`:'';
+  const top=s.bgMode==='gradient'?`linear-gradient(${s.bgAngle}deg,${s.bgColor},${s.bgColor2})`:s.bgMode==='image'&&s.bgImage?`url("${s.bgImage}")`:'';
+  const fit=s.bgMode!=='image'?{}:s.bgFit==='repeat'?{'background-repeat':'repeat','background-size':'auto'}:{'background-repeat':'no-repeat','background-size':s.bgFit,'background-position':'center'};
+  r('#client_gamewindow',{'background-color':s.bgColor,'background-image':[dim,top].filter(Boolean).join(',')||'none',...fit});
+  if(s.bgHide)r('#client_court,#client_court_classic,#client_stitch_court',{opacity:0});
+ }
+ // dialogue box
+ const img=s.dbImage?`url("${s.dbImage}")`:'';
+ r('#client_chatcontainer',{height:s.dbHeight+'%','background-image':img||'none','background-size':'100% 100%','background-repeat':'no-repeat'});
+ r('#client_chat',{position:'absolute',left:s.txLeft+'%',top:s.txTop+'%',bottom:'auto',width:s.txW+'%',height:s.txH+'%','font-size':s.txSize/12+'em','text-align':s.txAlign,'font-family':cf,
+  ...(img?{background:'none',border:'none','box-shadow':'none'}:{'background-color':rgba(s.dbBg,s.dbAlpha),'border-style':s.dbBw?'ridge':'none','border-color':s.dbBorder,'border-width':s.dbBw/10+'em','border-radius':s.dbRadius/10+'em'})});
+ r('#client_inner_chat',{color:s.cDef,'line-height':s.txLine,'font-family':cf});
+ r('.text_white',{color:s.cDef});r('.text_red',{color:s.cRed});r('.text_green',{color:s.cGrn});r('.text_blue',{color:s.cBlu});
+ // nameplate
+ const ni=s.nmImage?`url("${s.nmImage}")`:'';
+ r('#client_name',{left:s.nmLeft+'%',top:s.nmTop+'%',width:s.nmW+'%',height:s.nmH+'%','font-size':s.nmSize/12+'em','text-align':s.nmAlign,color:s.nmColor,'font-family':nf,
+  ...(ni?{background:'none','background-image':ni,'background-size':'100% 100%','background-repeat':'no-repeat',border:'none','box-shadow':'none'}:{'background-color':rgba(s.nmBg,s.nmAlpha)})});
+ r('#client_inner_name',{color:s.nmColor,'font-family':nf});
+ // next button
+ if(s.nbType==='invisible')r('#client_chatwaiting',{display:'none'});
+ else{
+  const ic=s.nbType==='icon'&&s.nbImage;
+  r('#client_chatwaiting',{left:s.nbLeft+'%',top:s.nbTop+'%',right:'auto',bottom:'auto',animation:s.nbAnim>0?`wao_idle ${s.nbAnim}s linear infinite`:'none',
+   ...(ic?{width:s.nbSize+'%','aspect-ratio':'1',background:`url("${s.nbImage}") center/contain no-repeat`,'font-size':'0'}:{})});
+  if(s.nbAnim>0)o.push('@keyframes wao_idle{0%,100%{transform:translateX(0)}50%{transform:translateX(30%)}}');
+ }
+ // buttons
+ const bs={none:'none',inset:'1px 1px inset rgba(0,0,0,.45)',drop:'0 2px 4px rgba(0,0,0,.5)',glow:`0 0 8px ${s.btBorder}`};
+ r('.client_button',{'background-color':s.btBg,'background-image':s.btImage?`url("${s.btImage}")`:'','background-size':'100% 100%',color:s.btText,'border-style':s.btBw?'solid':'none','border-color':s.btBorder,'border-width':s.btBw+'px','border-radius':s.btRadius+'px','box-shadow':bs[s.btShadow],'font-family':bf,'font-size':s.btSize+'px',padding:`${s.btPadY}px ${s.btPadX}px`,'text-transform':s.btCaps?'uppercase':'none'});
+ r('.client_button:hover',{'background-color':s.btHover,'border-color':s.btHoverB});
+ r('.client_button:active,.client_button.active,.client_button.pressed',{'background-color':s.btActive});
+ if(s.btShouts){r('#button_1',{'background-color':s.btHold});r('#button_2',{'background-color':s.btObj});r('#button_3',{'background-color':s.btTake})}
+ // penalty bars
+ const fill=c=>s.hbStyle==='gradient'?`linear-gradient(180deg,color-mix(in srgb,${c} 62%,#fff),${c})`:s.hbStyle==='striped'?`repeating-linear-gradient(45deg,${c} 0 8px,color-mix(in srgb,${c} 76%,#000) 8px 16px)`:c;
+ r('.health-box',{width:s.hbWidth+'%',height:s.hbHeight+'px','background-color':s.hbTrack,'border-style':s.hbBw?'solid':'none','border-color':s.hbBorder,'border-width':s.hbBw+'px','border-radius':s.hbRadius+'px',position:'relative','box-shadow':s.hbGlow?`0 0 10px ${s.hbBorder}`:'none'});
+ r('.health-bar',{'border-radius':Math.max(0,s.hbRadius-s.hbBw)+'px',transition:`width ${s.hbSpeed}s linear`});
+ r('#client_defense_hp>.health-bar',{background:fill(s.hbDef)});r('#client_prosecutor_hp>.health-bar',{background:fill(s.hbPro)});
+ if(s.hbStyle==='segmented')o.push(`.health-box::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),${s.hbTrack} calc(10% - 2px),${s.hbTrack} 10%)}`);
+ return'/* webAO custom theme */\n'+h.concat(o).join('\n');
+}
+
+const status=t=>$('#status').textContent=t;
+function apply(){
+ $('#live').textContent=gen(s);
+ const b=$('#shB').checked;
+ $('#pvx').textContent=(b?'#client_chatcontainer{outline:1px dashed #888}#client_chat{outline:1px solid #ff4d8d}#client_name{outline:1px solid #8a63ff}#client_chatwaiting{outline:1px solid #4d7dff}':'')+
+  ($('#shN').checked?'':'#client_name{visibility:hidden!important}')+($('#shX').checked?'':'#client_chatwaiting{visibility:hidden!important}');
+ const sp=document.createElement('span');sp.className=document.querySelector('input[name=cp]:checked').value;sp.textContent=$('#pvt').value;
+ $('#client_inner_chat').replaceChildren(sp);$('#client_inner_name').textContent=$('#pvn').value;
+ $('#client_defense_hp .health-bar').style.width=$('#pvd').value*10+'%';
+ $('#client_prosecutor_hp .health-bar').style.width=$('#pvp').value*10+'%';
+ const ta=$('#cssout');if(ta)ta.value=gen(s);
+ ls(DRAFT,JSON.stringify(s));status('Unsaved changes');
+}
+function readFile(file,kind,cb){
+ const fr=new FileReader();
+ fr.onload=()=>{if(kind!=='img'||file.type==='image/svg+xml')return cb(fr.result);
+  const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+   c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   cb(file.type==='image/jpeg'?c.toDataURL('image/jpeg',.88):c.toDataURL('image/png'))};im.src=fr.result};
+ fr.readAsDataURL(file)
+}
+function row([k,l,t,d,o,half]){
+ const v=s[k],c=half?'':' w',id=`i_${k}`;
+ if(t==='txt')return`<div class="of w"><span>${l}</span><input type="text" id="${id}" data-k="${k}" value="${esc(v)}"></div>`;
+ if(t==='url')return`<div class="ul w"><span>${l}</span><div class="urow"><input type="text" id="${id}" data-k="${k}" value="${esc(v.startsWith('data:')?'(uploaded file)':v)}"><button data-up="${k}" data-kind="${o}">Upload</button></div></div>`;
+ if(t==='sel')return`<div class="ul${c}"><span>${l}</span><select data-k="${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
+ if(t==='col')return`<div class="of${c}"><span>${l}</span><label class="cb"><input type="color" data-k="${k}" value="${v}"><code>${v}</code></label></div>`;
+ if(t==='rng')return`<div class="rg${c}"><span>${l}</span><input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}"><output>${v}</output></div>`;
+ if(t==='chk')return`<label class="chk w"><input type="checkbox" data-k="${k}"${v?' checked':''}>${l}</label>`;
+ if(t==='rad')return`<div class="rd w"><span>${l}</span>${o.map(([a,b])=>`<label><input type="radio" name="${k}" data-k="${k}" value="${a}"${a===v?' checked':''}>${b}</label>`).join('')}</div>`;
+}
+function render(){
+ $('#form').innerHTML=Object.entries(T).map(([n,f],i)=>`<details${i<4?' open':''}><summary>${n}</summary><div class="g">${f.map(row).join('')}</div></details>`).join('')+
+ `<details><summary>Share</summary><div class="g"><textarea class="w" id="cssout" readonly></textarea><div class="w" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copycss">Copy CSS</button><button class="btn" id="dlcss">Download CSS</button><button class="btn" id="exjson">Export theme</button><button class="btn" id="imjson">Import theme</button><button class="btn" id="reset">Reset all</button></div></div></details>`;
+ $('#cssout').value=gen(s)
+}
+$('#preset').innerHTML='<option value="">Apply Preset &#9662;</option>'+Object.keys(PRESETS).map(p=>`<option>${p}</option>`).join('');
+$('#preset').onchange=e=>{if(e.target.value){s={...D,...PRESETS[e.target.value]};render();apply();e.target.value=''}};
+
+const pick=document.createElement('input');pick.type='file';let pickFor;
+pick.onchange=()=>{const f=pick.files[0];pick.value='';if(!f||!pickFor)return;const [k,kind]=pickFor;
+ if(k==='_import'){const fr=new FileReader();fr.onload=()=>{try{s={...D,...JSON.parse(fr.result)};render();apply()}catch(e){status('Invalid theme file')}};fr.readAsText(f);return}
+ if(k==='_pv')return readFile(f,'img',v=>{$('#client_background').style.background=`url("${v}") center/cover`});
+ readFile(f,kind,v=>{s[k]=v;render();apply()})};
+const dl=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()};
+
+$('#form').addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.k;if(!k)return;
+ let v=el.type==='checkbox'?el.checked:el.value;
+ if(el.type==='range'){const out=el.parentNode.querySelector('output');if(out)out.textContent=v}
+ if(el.type==='color')el.parentNode.querySelector('code').textContent=v;
+ if(el.type==='text'&&v==='(uploaded file)')return;
+ s[k]=typeof D[k]==='number'?+v:v;apply()
 });
-$("#guides").onchange=paint;
-$("#size").oninput=paint;
-$("#bPrev").onclick=()=>show(idx-1,-1);$("#bSkip").onclick=()=>show(idx+1,1);
-const nFr=()=>Math.max(...comps.map(c=>c.frames.length));
-$("#fPrev").onclick=()=>{frame=(frame-1+nFr())%nFr();redraw()};
-$("#fNext").onclick=()=>{frame=(frame+1)%nFr();redraw()};
-addEventListener("keydown",e=>{
-  if(!comp||/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=="range"&&document.activeElement.type!=="checkbox")return;
-  const k=e.shiftKey?10:1,m={ArrowUp:[0,-k],ArrowDown:[0,k],ArrowLeft:[-k,0],ArrowRight:[k,0]}[e.key];
-  if(e.key===" "){e.preventDefault();gen()}
-  else if(m){e.preventDefault();e.altKey?setSize(cut.s+(e.key==="ArrowUp"||e.key==="ArrowRight"?k:-k)):move(...m)}
+$('#form').addEventListener('click',e=>{
+ const b=e.target,id=b.id;
+ if(b.dataset.up){pickFor=[b.dataset.up,b.dataset.kind];pick.accept=b.dataset.kind==='img'?'image/*':'.ttf,.otf,.woff,.woff2';pick.click()}
+ else if(id==='copycss')navigator.clipboard.writeText(gen(s)).then(()=>status('CSS copied'));
+ else if(id==='dlcss')dl('webao-custom-theme.css',gen(s),'text/css');
+ else if(id==='exjson')dl((s.name||'theme').replace(/\W+/g,'_')+'.json',JSON.stringify(s,null,1),'application/json');
+ else if(id==='imjson'){pickFor=['_import'];pick.accept='.json';pick.click()}
+ else if(id==='reset'&&confirm('Reset every setting?')){s={...D};render();apply()}
 });
-
-/* ---------- options (bg / fg / selected / mask) ---------- */
-let optKey=null;
-const names={bg:"Background",fg:"Foreground",sel:"Selected",mask:"Mask"};
-document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{
-  optKey=b.dataset.o;
-  if(opt[optKey]){opt[optKey]=null;optInfo();paint();return} // tap again to clear
-  $("#inOpt").click();
-});
-$("#inOpt").onchange=async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f||!optKey)return;
-  try{opt[optKey]=await createImageBitmap(f)}catch(err){status("Couldn’t read that image.")}
-  optInfo();paint();
-};
-function optInfo(){
-  $("#optst").textContent=Object.keys(opt).map(k=>`${names[k]}: ${opt[k]?"set":"none"}`).join(" · ")+(Object.values(opt).some(Boolean)?" — tap a set button again to clear":"");
-  document.querySelectorAll("[data-o]").forEach(b=>b.classList.toggle("pri",!!opt[b.dataset.o]));
-}
-optInfo();
-
-/* ---------- generate & export ---------- */
-const blobBytes=async c=>new Uint8Array(await(await new Promise(r=>c.toBlob(r,"image/png"))).arrayBuffer());
-async function gen(){
-  if(!comp)return;
-  const e=emotes[idx],t=$("#tname").value.trim()||"<num>";
-  const nm=s=>s.replace(/<num>|<n>/g,idx+1).replace(/<name>/g,e.name);
-  out.set(`${e.dir}/${nm(t)}.png`,await blobBytes(button(false)));
-  if(opt.sel){
-    const on=t.endsWith("_off")?t.slice(0,-4)+"_on":t+"_on";
-    out.set(`${e.dir}/${nm(on)}.png`,await blobBytes(button(true)));
-  }
-  updZip();show(idx+1,1);
-}
-function updZip(){$("#bZip").textContent=`Download ZIP (${out.size})`;$("#bZip").disabled=!out.size}
-$("#bGen").onclick=gen;
-$("#bZip").onclick=()=>{
-  const a=document.createElement("a");a.href=URL.createObjectURL(makeZip(out));a.download="buttons.zip";
-  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-};
-
-/* ---------- file pickers ---------- */
-$("#bFolder").onclick=()=>$("#inFolder").click();
-$("#bFiles").onclick=()=>$("#inFiles").click();
-for(const id of["#inFolder","#inFiles"])$(id).onchange=e=>{const l=[...e.target.files];e.target.value="";if(l.length)ingest(l)};
-addEventListener("resize",paint);
+$('#apply').onclick=()=>{try{
+ localStorage.setItem(KEY,JSON.stringify(s));localStorage.setItem('webao_custom_css',gen(s));
+ localStorage.setItem('webao_custom_enabled',$('#enabled').checked?'1':'0');status('Applied to client')
+}catch(e){status('Too large to save. Use image/font URLs instead of uploads.')}};
+$('#cancel').onclick=()=>{s={...D,...(load(KEY)||{})};render();apply();status('Reverted to applied theme')};
+['shB','shN','shX','pvt','pvn','pvd','pvp'].forEach(i=>$('#'+i).addEventListener('input',apply));
+document.querySelectorAll('input[name=cp]').forEach(i=>i.onchange=apply);
+$('#pvbg').oninput=e=>$('#client_background').style.background=e.target.value;
+$('#pvup').onclick=()=>{pickFor=['_pv','img'];pick.accept='image/*';pick.click()};
+new ResizeObserver(()=>{$('#client_chatcontainer').style.fontSize=$('#client_gamewindow').clientWidth*12/256+'px'}).observe($('#client_gamewindow'));
+render();apply();status('');
 </script>
 </body>
 </html>
