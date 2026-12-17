@@ -227,7 +227,13 @@ const T={
  ['nbType','Type','rad','text',[['icon','Icon'],['text','Text'],['invisible','Invisible']]],
  ['nbImage','Image URL','url','','img'],['nbSize','Icon Size','rng',4,[1,20,0.05],1],['nbAnim','Animation Duration','rng',0.4,[0,2,0.05],1],
  ['nbTop','Top Position','rng',70,[0,100,0.1],1],['nbLeft','Left Position','rng',93,[0,100,0.1],1]],
-'Background':[
+'Client Background':[
+ ['uiMode','Page / panels background (IC options, Main, Log, Music, Players, OOC)','sel','none',[['none','Theme default'],['color','Solid color'],['gradient','Gradient'],['image','Image']]],
+ ['uiColor','Color','col','#1b1b1b',0,1],['uiColor2','Gradient end','col','#3a3a3a',0,1],['uiAngle','Gradient angle','rng',160,[0,360,5],1],['uiDim','Darken','rng',0,[0,80,5],1],
+ ['uiImage','Image URL','url','','img'],['uiFit','Image fit','sel','cover',[['cover','Fill'],['contain','Fit'],['100% 100%','Stretch'],['repeat','Tile']]],
+ ['uiPanel','Panel color (behind each tab\'s content)','col','#242424',0,1],['uiPanelA','Panel opacity (lower it to show the background through)','rng',100,[0,100,5],1],
+ ['uiText','Panel text color','col','#c6c6c6',0,1]],
+'Viewport Background':[
  ['bgMode','Courtroom','sel','none',[['none','Theme default'],['color','Solid color'],['gradient','Gradient'],['image','Image']]],
  ['bgColor','Color','col','#1b2a44',0,1],['bgColor2','Gradient end','col','#6a3a8c',0,1],['bgAngle','Gradient angle','rng',160,[0,360,5],1],['bgDim','Darken','rng',0,[0,80,5],1],
  ['bgImage','Image URL','url','','img'],['bgFit','Image fit','sel','cover',[['cover','Fill'],['contain','Fit'],['100% 100%','Stretch'],['repeat','Tile']]],
@@ -249,7 +255,7 @@ const T={
 };
 const PRESETS={
  'Classic':{},
- 'DD & SoJ image':{dbImage:'https://file.garden/ZSDZuAh9SRsD-cfP/DD%26SoJ%20Textbox/Main%20Final.png',dbLock:true,dbW:100,txLeft:5,txTop:30,txW:90,txH:58,nmLeft:2,nmTop:2,nmW:30,nmH:20,nbType:'invisible'},
+ 'DD & SoJ':{dbImage:'https://file.garden/ZSDZuAh9SRsD-cfP/DD%26SoJ%20Textbox/Main%20Final.png',dbAR:1.7777777777777777,dbLock:true,dbW:100,dbX:0,dbY:0,txSize:8.4,txLine:1,txAlign:'left',txLeft:16.5,txTop:78.2,txW:73.9,txH:26.3,nmLeft:16.2,nmTop:75.8,nmW:19.7,nmH:5.6,nmSize:7.9,nmAlign:'center',nbType:'invisible',hbStyle:'segmented',hbDef:'#00ff00',hbPro:'#e01f5f',hbTrack:'#555555',hbBorder:'#aaaaaa',hbWidth:50,hbHeight:20,hbBw:3,hbRadius:0,hbSpeed:1,hbGlow:false},
  'Noir':{bgMode:'gradient',bgColor:'#0d0d0d',bgColor2:'#3a3a3a',dbBg:'#000000',dbAlpha:80,dbBorder:'#bbbbbb',cDef:'#f2f2f2',nmBg:'#111111',nmAlpha:90,btBg:'#1d1d1d',btBorder:'#888888',btHover:'#333333',btHoverB:'#ffffff',btShadow:'none',hbDef:'#dddddd',hbPro:'#777777',hbTrack:'#111111',hbStyle:'segmented'},
  'Neon':{bgMode:'gradient',bgColor:'#12002b',bgColor2:'#00394d',dbBg:'#08001a',dbAlpha:70,dbBorder:'#00f0ff',cDef:'#e8fcff',nmBg:'#ff00aa',nmAlpha:70,btBg:'#1a0033',btBorder:'#00f0ff',btShadow:'glow',btHover:'#2d0057',btHoverB:'#ff00aa',hbDef:'#00f0ff',hbPro:'#ff00aa',hbTrack:'#0a0018',hbBorder:'#7a5cff',hbGlow:true,hbStyle:'gradient'},
  'Parchment':{bgMode:'gradient',bgColor:'#d8c39a',bgColor2:'#a98a58',dbBg:'#f1e4c3',dbAlpha:92,dbBorder:'#5a3b1a',dbBw:4,cDef:'#2d1a08',nmBg:'#5a3b1a',nmAlpha:95,btBg:'#6b4423',btBorder:'#2d1a08',btHover:'#855832',btShadow:'drop',hbDef:'#3b6e8f',hbPro:'#8f3b3b',hbTrack:'#e6d5ab',hbBorder:'#5a3b1a',hbStyle:'striped'},
@@ -266,7 +272,12 @@ $('#enabled').checked=ls('webao_custom_enabled')==='1';
 const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a/100})`};
 // lighten (p>0) / darken (p<0) a #rrggbb color; plain rgb() so no dependency on color-mix support
 const sh=(h,p)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(p<0?c*(1+p):c+(255-c)*p);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
-function gen(s){
+const bgp=(m,c1,c2,a,d,im,fit)=>{const dd=d/100,dim=dd?`linear-gradient(rgba(0,0,0,${dd}),rgba(0,0,0,${dd}))`:'',
+ top=m==='gradient'?`linear-gradient(${a}deg,${c1},${c2})`:m==='image'&&im?`url("${im}")`:'',
+ f=m!=='image'?{}:fit==='repeat'?{'background-repeat':'repeat','background-size':'auto'}:{'background-repeat':'no-repeat','background-size':fit,'background-position':'center'};
+ return{'background-color':c1,'background-image':[dim,top].filter(Boolean).join(',')||'none',...f}};
+// root='body' for the real client / export; '#mob' scopes the same rules to the full preview so the editor chrome is untouched
+function gen(s,root='body'){
  const o=[],h=[];
  const r=(sel,p)=>{const b=Object.entries(p).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${k}:${v}!important`).join(';');if(b)o.push(`${sel}{${b}}`)};
  const ff=(id,u,fb)=>{if(!u)return'';h.push(`@font-face{font-family:"${id}";src:url("${u}")}`);return`"${id}",${fb||'sans-serif'}`};
@@ -315,6 +326,13 @@ function gen(s){
  r('.health-bar',{display:'block','box-sizing':'border-box',height:'100%',margin:'0','border-radius':Math.max(0,s.hbRadius-s.hbBw)+'px',transition:`width ${s.hbSpeed}s linear`});
  r('#client_defense_hp>.health-bar',{background:fill(s.hbDef)});r('#client_prosecutor_hp>.health-bar',{background:fill(s.hbPro)});
  if(s.hbStyle==='segmented')o.push(`.health-box::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),${s.hbTrack} calc(10% - 2px),${s.hbTrack} 10%)}`);
+ // client background: the page (and GoldenLayout area) behind IC options / Main / Log / Music / Players / OOC
+ if(s.uiMode!=='none'){
+  const pv=root!=='body',bgs=pv?'#mob':'body,.lm_goldenlayout',pn=pv?'#mob .pane':'.lm_content';
+  r(bgs,{...bgp(s.uiMode,s.uiColor,s.uiColor2,s.uiAngle,s.uiDim,s.uiImage,s.uiFit),'background-attachment':'fixed',color:s.uiText});
+  r(pn,{background:rgba(s.uiPanel,s.uiPanelA),color:s.uiText});
+  r('#client_iccontrols,#client_menu,#client_ooc,#client_log',{background:'transparent'});
+ }
  return'/* webAO custom theme */\n'+h.concat(o).join('\n');
 }
 
@@ -327,7 +345,7 @@ function detect(){
  im.onerror=()=>{s.dbAR=0;status('Could not load that image URL')};im.src=s.dbImage
 }
 function apply(){
- detect();$('#live').textContent=gen(s);
+ detect();$('#live').textContent=gen(s,'#mob');
  const b=$('#shB').checked;
  $('#pvx').textContent=(b?'#client_chatcontainer{outline:1px dashed #888}#client_chat{outline:1px solid #ff4d8d}#client_name{outline:1px solid #8a63ff}#client_chatwaiting{outline:1px solid #4d7dff}':'')+
   ($('#shN').checked?'':'#client_name{visibility:hidden!important}')+($('#shX').checked?'':'#client_chatwaiting{visibility:hidden!important}');
