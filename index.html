@@ -8,68 +8,97 @@
 <link rel="stylesheet" href="styles/client.css">
 <link rel="stylesheet" href="styles/chatbox/aa.css">
 <style>
-:root{--tl:#009688;--ln:#4a4a4a;--mu:#b3b3b3;color-scheme:dark}
+/* Editor chrome = the client's own palette: black frame, #242424 panes, #c6c6c6 text, #ddd inputs, brown buttons */
+:root{--pn:#242424;--ln:#555;--tx:#c6c6c6;--br:#7b2900;--hv:#ffd081;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
-body{background:#212121;color:#fff;font:14px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
-main{display:grid;grid-template-columns:minmax(320px,580px) 1fr;gap:20px;padding:12px 10px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:1fr}}
-.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-h1{font-size:16px;margin:0}
-.top select{width:auto;border:0;background:none;color:#fff;font-size:13px;font-style:italic}
-.top select option{background:#212121}
-details{border-top:1px solid #333;padding:12px 12px 4px}
-summary{cursor:pointer;font-size:12px;list-style:none;display:flex;justify-content:space-between;margin-bottom:14px}
-summary::after{content:"\2303";font-size:14px}details:not([open]) summary::after{transform:rotate(180deg)}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;padding-bottom:14px}
+body{background:#000;color:var(--tx);font:14px/1.4 sans-serif}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 6px;background:#000;border-bottom:1px solid #333}
+.vt,#stabs{display:flex;flex-wrap:wrap}
+.vt button,#stabs button{background:#3a2410;color:#999;border:0;border-right:1px solid #000;padding:7px 14px;cursor:pointer;font:inherit}
+.vt button.on,#stabs button.on{background:var(--pn);color:#fff}
+#bar .sp{margin-left:auto}
+#status{font-size:12px;min-width:80px}
+.wb{margin:1px;padding:2px 15px;cursor:pointer;font:bold 13px sans-serif;color:#fff;background:var(--br);border:1px solid #fff;border-radius:3px;box-shadow:1px 1px inset}
+.wb:hover{border-color:var(--hv)}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-right:10px;cursor:pointer}
+.in,select{width:100%;background:#ddd;color:#000;border:1px solid var(--ln);padding:3px 6px;font:inherit}
+.in:focus{outline:1px solid var(--hv)}
+#edit{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,580px);gap:6px;padding:6px;align-items:start}
+#side{background:var(--pn);min-width:0}
+#form{padding:8px}
+fieldset{margin:0;padding:10px;border:1px solid var(--ln)}
+legend{color:#fff;padding:0 6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+@media(max-width:480px){.g{grid-template-columns:1fr}}
 .w{grid-column:1/-1}
-.of{position:relative;border:1px solid var(--ln);border-radius:4px;padding:16px 10px 6px}
-.of>span{position:absolute;top:3px;left:10px;font-size:10px;color:var(--mu)}
-.ul>span,.rg>span,.rd>span{display:block;font-size:11px;color:var(--mu)}
-input[type=text],select{width:100%;background:none;color:#fff;border:0;font:inherit;padding:2px 0;outline:0}
-.ul input,.ul select,.ul .urow{border-bottom:1px solid #777}
-.ul select option{background:#212121}
-.urow{display:flex;gap:6px}.urow input{flex:1}
-.urow button{background:none;border:0;color:var(--tl);cursor:pointer;font:inherit;font-size:12px}
-.cb{display:flex;align-items:center;gap:8px}
-input[type=color]{width:20px;height:20px;padding:0;border:1px solid #fff;border-radius:3px;background:none}
-.cb code{font:13px Roboto,sans-serif;text-transform:uppercase}
-.rg{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
-.rg>span{grid-column:1/-1;font-size:13px;color:#fff;margin-bottom:6px}
-.rg output{font-size:12px;min-width:34px;text-align:right}
-input[type=range]{-webkit-appearance:none;appearance:none;height:2px;background:var(--tl);width:100%;margin:8px 0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--tl)}
-input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--tl);border:0}
-input[type=checkbox],input[type=radio]{accent-color:var(--tl)}
-.rd label,.chk{display:inline-flex;gap:8px;align-items:center;margin-right:14px;font-size:13px}
-.btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 12px}
-.btn{background:none;border:1px solid var(--tl);color:var(--tl);padding:5px 12px;border-radius:3px;font:500 12px Roboto,sans-serif;text-transform:uppercase;cursor:pointer}
-.btn.fill{background:var(--tl);color:#fff}
-#status{font-size:12px;color:var(--mu)}
-textarea{width:100%;height:150px;background:#1a1a1a;color:#fff;border:1px solid var(--ln);font:12px Consolas,monospace}
-#side{min-width:0}
-#sticky{position:sticky;top:10px;display:grid;gap:12px}
-#stage{background:#242424;overflow:hidden}
+.lb{display:block;font-size:12px;margin-bottom:2px}
+.urow{display:flex;gap:6px}
+.cb{display:flex;gap:8px;align-items:center;border:1px solid var(--ln);padding:2px 6px;background:#1a1a1a}
+.cb code{color:#fff;font-size:13px;text-transform:uppercase}
+input[type=color]{width:22px;height:22px;padding:0;border:1px solid #fff;border-radius:3px;background:none}
+.rg{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+.rg .lb{grid-column:1/-1;color:#fff;font-size:13px}
+.rg output{color:#fff;font-size:12px;min-width:34px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;height:3px;background:#777;width:100%;margin:8px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--br);border:1px solid #fff}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--br);border:1px solid #fff}
+input[type=checkbox],input[type=radio]{accent-color:var(--br)}
+.rd label{display:inline-flex;gap:6px;align-items:center;margin-right:14px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+textarea.in{height:170px;font:12px "Source Code Pro",Consolas,monospace;background:#1a1a1a;color:#fff}
+/* previews */
+#mini{position:sticky;top:6px}
+@media(max-width:900px){#edit{grid-template-columns:1fr}#mini{order:-1;top:0;z-index:5;background:#000}
+ #mini #stage{max-width:max(300px,calc((40vh - 90px)*1.333));margin:0 auto}}
+#stage{background:var(--pn);overflow:hidden}
 #client_background{background:#2a2a2a}
 #buttons{padding:6px}
-.pv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pv2{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mu)}
-.pv2 input[type=range]{width:90px}
-#pvx{display:none}
+#pvopt{background:var(--pn);margin-top:6px;border:1px solid var(--ln);padding:6px 8px}
+#pvopt summary{cursor:pointer;color:#fff}
+.pvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin-top:8px;align-items:center}
+.pvg input[type=range]{width:100%}
+#full{display:grid;grid-template-columns:minmax(320px,780px) 1fr;gap:6px;padding:6px;align-items:start}
+@media(max-width:900px){#full{grid-template-columns:1fr}}
+#fside{display:grid;gap:6px;min-width:0}
+.pane{background:var(--pn);padding:6px}
+#client_log{height:220px;overflow:auto;position:relative}
+#client_ooclog{height:150px;display:block;overflow:auto;padding:4px}
+#client_log p{margin:4px 6px}
+.emotes{display:flex;flex-wrap:wrap;margin:6px 0}
+.emote_button{background:#7b7b7b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px}
+.emote_button.sel{outline:2px solid var(--hv)}
 </style>
 <style id="live"></style><style id="pvx"></style>
 </head>
 <body>
-<main>
-<div id="side">
-  <div class="top"><h1>Edit Client Theme</h1><select id="preset"></select></div>
-  <div id="form"></div>
-  <div class="btns">
-    <button class="btn fill" id="apply">Edit</button><button class="btn" id="cancel">Cancel</button>
-    <label class="chk"><input type="checkbox" id="enabled">Use in client</label><span id="status"></span>
+<header id="bar">
+  <nav class="vt"><button data-v="edit" class="on">Editor</button><button data-v="full">Full preview</button></nav>
+  <select id="preset" style="width:auto" class="sp"></select>
+  <label class="chk"><input type="checkbox" id="enabled">Use in client</label>
+  <button class="wb" id="apply">Apply</button><button class="wb" id="cancel">Cancel</button><span id="status"></span>
+</header>
+<main id="edit">
+  <div id="side"><nav id="stabs"></nav><div id="form"></div></div>
+  <div id="mini"></div>
+</main>
+<main id="full" hidden>
+  <div id="fstage"></div>
+  <div id="fside">
+    <div class="pane">
+      <input id="client_inputbox" class="long" type="text" placeholder="Say something&hellip;" style="font-size:16px;padding:2px 10px" disabled>
+      <div class="emotes"><div class="emote_button sel" style="width:40px;height:40px;margin:2px">1</div><div class="emote_button" style="width:40px;height:40px;margin:2px">2</div><div class="emote_button" style="width:40px;height:40px;margin:2px">3</div><div class="emote_button" style="width:40px;height:40px;margin:2px">4</div><div class="emote_button" style="width:40px;height:40px;margin:2px">5</div><div class="emote_button" style="width:40px;height:40px;margin:2px">6</div></div>
+    </div>
+    <div class="pane"><div id="client_log">
+      <p><b class="iclog_name text_blue">Phoenix</b><span class="iclog_time">12:01</span><br>Objection! That testimony contradicts exhibit A.</p>
+      <p><b class="iclog_name text_red">Edgeworth</b><span class="iclog_time">12:02</span><br>The defense is grasping at straws, Your Honor.</p>
+      <p><b class="iclog_name text_green">Maya</b><span class="iclog_time">12:03</span><br>Nick, look at the vase!</p>
+    </div></div>
+    <div class="pane"><div id="client_ooclog"><b class="text_orange">Phoenix:</b> anyone for a case?<br><b class="text_cyan">Maya:</b> sure, starting soon.</div></div>
   </div>
-</div>
-<div id="sticky">
+</main>
+<div id="stagebox">
   <div id="stage">
     <div id="client_background"><div id="client_gamewindow">
       <div id="client_chatcontainer" style="font-size:12px;opacity:1">
@@ -89,26 +118,26 @@ textarea{width:100%;height:150px;background:#1a1a1a;color:#fff;border:1px solid 
       <button class="client_button">Flip</button>
     </div>
   </div>
-  <div class="pv">
-    <label class="chk"><input type="checkbox" id="shB" checked>Show Boundaries</label>
-    <label class="chk"><input type="checkbox" id="shN" checked>Show Nameplate</label>
-    <label class="chk"><input type="checkbox" id="shX" checked>Show Next Button</label>
-  </div>
-  <div class="rd"><span style="font-size:13px;color:var(--mu);display:block;margin-bottom:4px">Color Preview</span>
-    <label><input type="radio" name="cp" value="text_white" checked>Default</label><label><input type="radio" name="cp" value="text_red">Red</label><label><input type="radio" name="cp" value="text_green">Green</label><label><input type="radio" name="cp" value="text_blue">Blue</label></div>
-  <div class="g" style="padding:0">
-    <div class="of"><span>Text Preview</span><input type="text" id="pvt" value="This is sample text"></div>
-    <div class="of"><span>Nameplate Preview</span><input type="text" id="pvn" value="Phoenix"></div>
-  </div>
-  <div class="pv2">
-    <label>Preview backdrop <input type="color" id="pvbg" value="#2a2a2a"></label>
-    <button class="btn" id="pvup">Upload backdrop</button>
-    <label>Defense <input type="range" id="pvd" min="0" max="10" value="8"></label>
-    <label>Prosecutor <input type="range" id="pvp" min="0" max="10" value="4"></label>
-  </div>
+  <details id="pvopt"><summary>Preview options</summary>
+    <div class="pvg">
+      <label class="chk"><input type="checkbox" id="shB" checked>Show Boundaries</label>
+      <label class="chk"><input type="checkbox" id="shN" checked>Show Nameplate</label>
+      <label class="chk"><input type="checkbox" id="shX" checked>Show Next Button</label>
+    </div>
+    <div class="rd pvg"><span><span class="lb">Color Preview</span>
+      <label><input type="radio" name="cp" value="text_white" checked>Default</label><label><input type="radio" name="cp" value="text_red">Red</label><label><input type="radio" name="cp" value="text_green">Green</label><label><input type="radio" name="cp" value="text_blue">Blue</label></span></div>
+    <div class="pvg">
+      <div><span class="lb">Text Preview</span><input class="in" type="text" id="pvt" value="This is sample text"></div>
+      <div><span class="lb">Nameplate Preview</span><input class="in" type="text" id="pvn" value="Phoenix"></div>
+      <div><span class="lb">Defense</span><input type="range" id="pvd" min="0" max="10" value="8"></div>
+      <div><span class="lb">Prosecutor</span><input type="range" id="pvp" min="0" max="10" value="4"></div>
+      <label class="chk">Backdrop <input type="color" id="pvbg" value="#2a2a2a"></label>
+      <button class="wb" id="pvup">Upload backdrop</button>
+    </div>
+  </details>
 </div>
-</main>
 <script>
+
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/"/g,'&quot;');
 const AL=[['left','Left'],['center','Center'],['right','Right'],['justify','Justify']];
 // [key,label,type,default,opts,half]  types: txt url(opts=img|font) sel col rng chk rad
@@ -238,22 +267,33 @@ function readFile(file,kind,cb){
    cb(file.type==='image/jpeg'?c.toDataURL('image/jpeg',.88):c.toDataURL('image/png'))};im.src=fr.result};
  fr.readAsDataURL(file)
 }
+let sec=Object.keys(T)[0];
 function row([k,l,t,d,o,half]){
- const v=s[k],c=half?'':' w',id=`i_${k}`;
- if(t==='txt')return`<div class="of w"><span>${l}</span><input type="text" id="${id}" data-k="${k}" value="${esc(v)}"></div>`;
- if(t==='url')return`<div class="ul w"><span>${l}</span><div class="urow"><input type="text" id="${id}" data-k="${k}" value="${esc(v.startsWith('data:')?'(uploaded file)':v)}"><button data-up="${k}" data-kind="${o}">Upload</button></div></div>`;
- if(t==='sel')return`<div class="ul${c}"><span>${l}</span><select data-k="${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
- if(t==='col')return`<div class="of${c}"><span>${l}</span><label class="cb"><input type="color" data-k="${k}" value="${v}"><code>${v}</code></label></div>`;
- if(t==='rng')return`<div class="rg${c}"><span>${l}</span><input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}"><output>${v}</output></div>`;
+ const v=s[k],c=half?'':' class="w"',L=`<span class="lb">${l}</span>`;
+ if(t==='txt')return`<div class="w">${L}<input class="in" type="text" data-k="${k}" value="${esc(v)}"></div>`;
+ if(t==='url')return`<div class="w">${L}<div class="urow"><input class="in" type="text" data-k="${k}" value="${esc(v.startsWith('data:')?'(uploaded file)':v)}"><button class="wb" data-up="${k}" data-kind="${o}">Upload</button></div></div>`;
+ if(t==='sel')return`<div${c}>${L}<select data-k="${k}">${o.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
+ if(t==='col')return`<div${c}>${L}<label class="cb"><input type="color" data-k="${k}" value="${v}"><code>${v}</code></label></div>`;
+ if(t==='rng')return`<div class="rg${half?'':' w'}">${L}<input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}"><output>${v}</output></div>`;
  if(t==='chk')return`<label class="chk w"><input type="checkbox" data-k="${k}"${v?' checked':''}>${l}</label>`;
- if(t==='rad')return`<div class="rd w"><span>${l}</span>${o.map(([a,b])=>`<label><input type="radio" name="${k}" data-k="${k}" value="${a}"${a===v?' checked':''}>${b}</label>`).join('')}</div>`;
+ if(t==='rad')return`<div class="rd w">${L}${o.map(([a,b])=>`<label><input type="radio" name="${k}" data-k="${k}" value="${a}"${a===v?' checked':''}>${b}</label>`).join('')}</div>`;
 }
 function render(){
- $('#form').innerHTML=Object.entries(T).map(([n,f],i)=>`<details${i<4?' open':''}><summary>${n}</summary><div class="g">${f.map(row).join('')}</div></details>`).join('')+
- `<details><summary>Share</summary><div class="g"><textarea class="w" id="cssout" readonly></textarea><div class="w" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copycss">Copy CSS</button><button class="btn" id="dlcss">Download CSS</button><button class="btn" id="exjson">Export theme</button><button class="btn" id="imjson">Import theme</button><button class="btn" id="reset">Reset all</button></div></div></details>`;
- $('#cssout').value=gen(s)
+ $('#stabs').innerHTML=[...Object.keys(T),'Share'].map(n=>`<button data-sec="${n}"${n===sec?' class="on"':''}>${n}</button>`).join('');
+ $('#form').innerHTML=sec!=='Share'?`<fieldset><legend>${sec}</legend><div class="g">${T[sec].map(row).join('')}</div></fieldset>`:
+ `<fieldset><legend>Share</legend><div class="g"><textarea class="in w" id="cssout" readonly></textarea><div class="w btnrow"><button class="wb" id="copycss">Copy CSS</button><button class="wb" id="dlcss">Download CSS</button><button class="wb" id="exjson">Export theme</button><button class="wb" id="imjson">Import theme</button><button class="wb" id="reset">Reset all</button></div></div></fieldset>`;
+ const ta=$('#cssout');if(ta)ta.value=gen(s)
 }
-$('#preset').innerHTML='<option value="">Apply Preset &#9662;</option>'+Object.keys(PRESETS).map(p=>`<option>${p}</option>`).join('');
+function setView(v){
+ $('#edit').hidden=v!=='edit';$('#full').hidden=v!=='full';
+ $(v==='edit'?'#mini':'#fstage').append($('#stagebox'));$('#pvopt').open=v==='full';
+ document.querySelectorAll('.vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ window.dispatchEvent(new Event('resize'));fit()
+}
+const fit=()=>{$('#client_chatcontainer').style.fontSize=$('#client_gamewindow').clientWidth*12/256+'px'};
+$('.vt').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
+$('#stabs').onclick=e=>{if(e.target.dataset.sec){sec=e.target.dataset.sec;render()}};
+$('#preset').innerHTML='<option value="">Apply preset&hellip;</option>'+Object.keys(PRESETS).map(p=>`<option>${p}</option>`).join('');
 $('#preset').onchange=e=>{if(e.target.value){s={...D,...PRESETS[e.target.value]};render();apply();e.target.value=''}};
 
 const pick=document.createElement('input');pick.type='file';let pickFor;
@@ -289,8 +329,8 @@ $('#cancel').onclick=()=>{s={...D,...(load(KEY)||{})};render();apply();status('R
 document.querySelectorAll('input[name=cp]').forEach(i=>i.onchange=apply);
 $('#pvbg').oninput=e=>$('#client_background').style.background=e.target.value;
 $('#pvup').onclick=()=>{pickFor=['_pv','img'];pick.accept='image/*';pick.click()};
-new ResizeObserver(()=>{$('#client_chatcontainer').style.fontSize=$('#client_gamewindow').clientWidth*12/256+'px'}).observe($('#client_gamewindow'));
-render();apply();status('');
+new ResizeObserver(fit).observe($('#client_gamewindow'));
+$('#pvopt').open=false;setView('edit');render();apply();status('');
 </script>
 </body>
 </html>
