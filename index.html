@@ -16,7 +16,7 @@ html,body{margin:0;min-height:100%}
 body{background:#000;color:var(--tx);font:14px/1.4 sans-serif}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 6px;background:#000;border-bottom:1px solid #333}
 .vt,#stabs{display:flex;flex-wrap:wrap}
-.vt button,#stabs button{background:#3a2410;color:#999;border:0;border-right:1px solid #000;padding:7px 14px;cursor:pointer;font:inherit}
+.vt button,#stabs button{background:#1c1c1c;color:#999;border:0;border-right:1px solid #000;padding:7px 14px;cursor:pointer;font:inherit}
 .vt button.on,#stabs button.on{background:var(--pn);color:#fff}
 #bar .sp{margin-left:auto}
 #status{font-size:12px;min-width:80px}
@@ -59,15 +59,17 @@ textarea.in{height:170px;font:12px "Source Code Pro",Consolas,monospace;backgrou
 #pvopt summary{cursor:pointer;color:#fff}
 .pvg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin-top:8px;align-items:center}
 .pvg input[type=range]{width:100%}
-#full{display:grid;grid-template-columns:minmax(320px,780px) 1fr;gap:6px;padding:6px;align-items:start}
-@media(max-width:900px){#full{grid-template-columns:1fr}}
-#fside{display:grid;gap:6px;min-width:0}
-.pane{background:var(--pn);padding:6px}
+#mob{max-width:760px;margin:0 auto;background:#000}
+.glh{background:#000;border-bottom:1px solid #000}.glh span{display:inline-block;background:var(--pn);color:#fff;padding:3px 14px;font-size:13px}
+#mob .long{display:block;width:100%;font-size:21px;padding:2px 10px}
+.glt{display:flex;flex-wrap:wrap;background:#000}.glt button{background:#1c1c1c;color:#999;border:0;border-right:1px solid #000;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}.glt button.on{background:var(--pn);color:#fff}
+.pane{background:var(--pn);padding:8px;text-align:center}.pane p{margin:10px 0}
+#mob #buttons{padding:4px 0}
 #client_log{height:220px;overflow:auto;position:relative}
 #client_ooclog{height:150px;display:block;overflow:auto;padding:4px}
 #client_log p{margin:4px 6px}
-.emotes{display:flex;flex-wrap:wrap;margin:6px 0}
-.emote_button{background:#7b7b7b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px}
+.emotes{display:flex;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.emote_button{width:40px;height:40px;margin:2px;background:#7b7b7b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px}
 .emote_button.sel{outline:2px solid var(--hv)}
 </style>
 <style id="live"></style><style id="pvx"></style>
@@ -84,20 +86,31 @@ textarea.in{height:170px;font:12px "Source Code Pro",Consolas,monospace;backgrou
   <div id="mini"></div>
 </main>
 <main id="full" hidden>
-  <div id="fstage"></div>
-  <div id="fside">
-    <div class="pane">
-      <input id="client_inputbox" class="long" type="text" placeholder="Say something&hellip;" style="font-size:16px;padding:2px 10px" disabled>
-      <div class="emotes"><div class="emote_button sel" style="width:40px;height:40px;margin:2px">1</div><div class="emote_button" style="width:40px;height:40px;margin:2px">2</div><div class="emote_button" style="width:40px;height:40px;margin:2px">3</div><div class="emote_button" style="width:40px;height:40px;margin:2px">4</div><div class="emote_button" style="width:40px;height:40px;margin:2px">5</div><div class="emote_button" style="width:40px;height:40px;margin:2px">6</div></div>
+  <div id="mob">
+    <div class="glh"><span>IC</span></div>
+    <div id="slot1"></div>
+    <input id="client_inputbox" class="long" type="text" placeholder="Say something&hellip;" disabled>
+    <div id="slot2"></div>
+    <nav class="glt" id="mtabs"><button class="on" data-p="pIC">IC Options</button><button data-p="pMain">Main</button><button data-p="pLog">Log</button><button data-p="pMus">Music</button><button data-p="pPl">Players</button><button data-p="pOOC">OOC</button></nav>
+    <div class="pane" id="pIC">
+      <div class="emotes"><div class="emote_button sel">1</div><div class="emote_button">2</div><div class="emote_button">3</div><div class="emote_button">4</div><div class="emote_button">5</div><div class="emote_button">6</div><div class="emote_button">7</div><div class="emote_button">8</div></div>
+      <div id="slot3"></div>
+      <p>Text Color: <select style="width:auto"><option>White</option><option>Red</option><option>Green</option><option>Blue</option></select> SFX: <input type="checkbox"> Preanimation: <input type="checkbox"></p>
+      <p><input class="in" style="width:45%" placeholder="Override SFX&hellip;"> <input class="in" style="width:45%" placeholder="Override blips&hellip;"></p>
+      <p>Role: <select style="width:auto"><option>Witness</option><option>Defense</option><option>Prosecutor</option></select></p>
+      <p><button class="wb">Change Character</button> <button class="wb">Random Character</button></p>
     </div>
-    <div class="pane"><div id="client_log">
+    <div class="pane" id="pMain" hidden><p>Main menu (server info, settings).</p></div>
+    <div class="pane" id="pLog" hidden><div id="client_log">
       <p><b class="iclog_name text_blue">Phoenix</b><span class="iclog_time">12:01</span><br>Objection! That testimony contradicts exhibit A.</p>
       <p><b class="iclog_name text_red">Edgeworth</b><span class="iclog_time">12:02</span><br>The defense is grasping at straws, Your Honor.</p>
-      <p><b class="iclog_name text_green">Maya</b><span class="iclog_time">12:03</span><br>Nick, look at the vase!</p>
-    </div></div>
-    <div class="pane"><div id="client_ooclog"><b class="text_orange">Phoenix:</b> anyone for a case?<br><b class="text_cyan">Maya:</b> sure, starting soon.</div></div>
+      <p><b class="iclog_name text_green">Maya</b><span class="iclog_time">12:03</span><br>Nick, look at the vase!</p></div></div>
+    <div class="pane" id="pMus" hidden><p>Music list.</p></div>
+    <div class="pane" id="pPl" hidden><p>Player list.</p></div>
+    <div class="pane" id="pOOC" hidden><div id="client_ooclog"><b class="text_orange">Phoenix:</b> anyone for a case?<br><b class="text_cyan">Maya:</b> sure, starting soon.</div></div>
   </div>
 </main>
+<div id="pvhost" style="max-width:760px;margin:6px auto"></div>
 <div id="stagebox">
   <div id="stage">
     <div id="client_background"><div id="client_gamewindow">
@@ -143,10 +156,12 @@ const AL=[['left','Left'],['center','Center'],['right','Right'],['justify','Just
 // [key,label,type,default,opts,half]  types: txt url(opts=img|font) sel col rng chk rad
 const T={
 'Dialogue Box':[
- ['name','Name','txt','My theme'],['dbImage','Image URL','url','','img'],
- ['dbHeight','Box height (% of stage)','rng',40,[25,60,0.5],1],['dbRadius','Corner radius (no image)','rng',2,[0,40,1],1],
- ['dbBg','Box color (no image)','col','#000010',0,1],['dbAlpha','Box opacity','rng',55,[0,100,5],1],
- ['dbBorder','Border color','col','#ffffff',0,1],['dbBw','Border width','rng',2,[0,12,1],1]],
+ ['name','Name','txt','My theme'],['dbImage','Image URL (textbox and nameplate as ONE image)','url','','img'],['_ar','','info'],
+ ['dbW','Image Width (% of stage)','rng',100,[10,150,0.1],1],['dbHeight','Image Height (% of stage)','rng',40,[5,100,0.1],1],
+ ['dbX','Left Offset','rng',0,[-50,100,0.1],1],['dbY','Bottom Offset','rng',0,[-50,100,0.1],1],
+ ['dbLock','Keep the image proportions (height follows width, ignores Height)','chk',true],['_rst','Reset image size and position','act'],
+ ['dbRadius','Corner radius (no image)','rng',2,[0,40,1],1],['dbAlpha','Box opacity (no image)','rng',55,[0,100,5],1],
+ ['dbBg','Box color (no image)','col','#000010',0,1],['dbBorder','Border color (no image)','col','#ffffff',0,1],['dbBw','Border width (no image)','rng',2,[0,12,1]]],
 'Text Properties':[
  ['txFont','Font URL','url','','font'],['txAlign','Text Alignment','sel','left',AL],
  ['txSize','Font Size','rng',19.2,[8,60,0.1],1],['txLine','Line Height','rng',1,[0.8,2.5,0.05],1],
@@ -154,11 +169,11 @@ const T={
  ['txTop','Top Position','rng',22,[0,90,0.1],1],['txLeft','Left Position','rng',0.5,[0,80,0.1],1],
  ['cDef','Default Text','col','#ffffff',0,1],['cRed','Red Text','col','#ff0000',0,1],['cGrn','Green Text','col','#00f700',0,1],['cBlu','Blue Text','col','#6bc6f7',0,1]],
 'Nameplate Properties':[
- ['nmImage','Image URL','url','','img'],['nmFont','Font URL','url','','font'],['nmAlign','Text Alignment','sel','center',AL],
+ ['nmFont','Font URL','url','','font'],['nmAlign','Text Alignment','sel','center',AL],
  ['nmW','Width','rng',28,[5,100,0.1],1],['nmH','Height','rng',13,[4,40,0.1],1],
  ['nmSize','Font Size','rng',9.6,[4,60,0.1]],
  ['nmTop','Top Position','rng',1,[-20,90,0.1],1],['nmLeft','Left Position','rng',0,[0,90,0.1],1],
- ['nmColor','Name color','col','#ffffff',0,1],['nmBg','Plate color (no image)','col','#3c55ff',0,1],['nmAlpha','Plate opacity','rng',40,[0,100,5],1]],
+ ['nmColor','Name color','col','#ffffff',0,1],['nmBg','Plate color (no image)','col','#3c55ff',0,1],['nmAlpha','Plate opacity (no image)','rng',40,[0,100,5],1]],
 'Next Button':[
  ['nbType','Type','rad','text',[['icon','Icon'],['text','Text'],['invisible','Invisible']]],
  ['nbImage','Image URL','url','','img'],['nbSize','Icon Size','rng',4,[1,20,0.05],1],['nbAnim','Animation Duration','rng',0.4,[0,2,0.05],1],
@@ -185,12 +200,13 @@ const T={
 };
 const PRESETS={
  'Classic':{},
+ 'DD & SoJ image':{dbImage:'https://file.garden/ZSDZuAh9SRsD-cfP/DD%26SoJ%20Textbox/Main%20Final.png',dbLock:true,dbW:100,txLeft:5,txTop:30,txW:90,txH:58,nmLeft:2,nmTop:2,nmW:30,nmH:20,nbType:'invisible'},
  'Noir':{bgMode:'gradient',bgColor:'#0d0d0d',bgColor2:'#3a3a3a',dbBg:'#000000',dbAlpha:80,dbBorder:'#bbbbbb',cDef:'#f2f2f2',nmBg:'#111111',nmAlpha:90,btBg:'#1d1d1d',btBorder:'#888888',btHover:'#333333',btHoverB:'#ffffff',btShadow:'none',hbDef:'#dddddd',hbPro:'#777777',hbTrack:'#111111',hbStyle:'segmented'},
  'Neon':{bgMode:'gradient',bgColor:'#12002b',bgColor2:'#00394d',dbBg:'#08001a',dbAlpha:70,dbBorder:'#00f0ff',cDef:'#e8fcff',nmBg:'#ff00aa',nmAlpha:70,btBg:'#1a0033',btBorder:'#00f0ff',btShadow:'glow',btHover:'#2d0057',btHoverB:'#ff00aa',hbDef:'#00f0ff',hbPro:'#ff00aa',hbTrack:'#0a0018',hbBorder:'#7a5cff',hbGlow:true,hbStyle:'gradient'},
  'Parchment':{bgMode:'gradient',bgColor:'#d8c39a',bgColor2:'#a98a58',dbBg:'#f1e4c3',dbAlpha:92,dbBorder:'#5a3b1a',dbBw:4,cDef:'#2d1a08',nmBg:'#5a3b1a',nmAlpha:95,btBg:'#6b4423',btBorder:'#2d1a08',btHover:'#855832',btShadow:'drop',hbDef:'#3b6e8f',hbPro:'#8f3b3b',hbTrack:'#e6d5ab',hbBorder:'#5a3b1a',hbStyle:'striped'},
  'Pastel':{bgMode:'gradient',bgColor:'#ffd6e8',bgColor2:'#c9e4ff',dbBg:'#ffffff',dbAlpha:80,dbBorder:'#ff9ac8',dbBw:3,dbRadius:12,cDef:'#4a3a5c',nmBg:'#ff9ac8',nmAlpha:100,btBg:'#ff9ac8',btRadius:14,btHover:'#ffb3d6',btShadow:'drop',hbDef:'#7ec8ff',hbPro:'#ff8fb5',hbTrack:'#ffffff',hbBorder:'#ffffff',hbRadius:12,hbStyle:'gradient'}
 };
-const D={};for(const g of Object.values(T))for(const f of g)D[f[0]]=f[3];
+const D={dbAR:0};for(const g of Object.values(T))for(const f of g)if(f[0][0]!=='_')D[f[0]]=f[3];
 const KEY='webao_custom_theme',DRAFT='webao_custom_draft';
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}};
 const load=k=>{try{return JSON.parse(ls(k)||'null')}catch(e){return null}};
@@ -213,16 +229,17 @@ function gen(s){
  }
  // dialogue box
  const img=s.dbImage?`url("${s.dbImage}")`:'';
- r('#client_chatcontainer',{height:s.dbHeight+'%','background-image':img||'none','background-size':'100% 100%','background-repeat':'no-repeat'});
+ const lock=img&&s.dbLock&&s.dbAR>0;
+ r('#client_chatcontainer',{left:s.dbX+'%',bottom:s.dbY+'%',width:s.dbW+'%',height:lock?'auto':s.dbHeight+'%','aspect-ratio':lock?String(s.dbAR):'auto','background-image':img||'none','background-size':'100% 100%','background-repeat':'no-repeat'});
  r('#client_chat',{position:'absolute',left:s.txLeft+'%',top:s.txTop+'%',bottom:'auto',width:s.txW+'%',height:s.txH+'%','font-size':s.txSize/12+'em','text-align':s.txAlign,'font-family':cf,
   ...(img?{background:'none',border:'none','box-shadow':'none'}:{'background-color':rgba(s.dbBg,s.dbAlpha),'border-style':s.dbBw?'ridge':'none','border-color':s.dbBorder,'border-width':s.dbBw/10+'em','border-radius':s.dbRadius/10+'em'})});
  r('#client_inner_chat',{color:s.cDef,'line-height':s.txLine,'font-family':cf});
  r('.text_white',{color:s.cDef});r('.text_red',{color:s.cRed});r('.text_green',{color:s.cGrn});r('.text_blue',{color:s.cBlu});
- // nameplate
- const ni=s.nmImage?`url("${s.nmImage}")`:'';
- r('#client_name',{left:s.nmLeft+'%',top:s.nmTop+'%',width:s.nmW+'%',height:s.nmH+'%','font-size':s.nmSize/12+'em','text-align':s.nmAlign,color:s.nmColor,'font-family':nf,
-  ...(ni?{background:'none','background-image':ni,'background-size':'100% 100%','background-repeat':'no-repeat',border:'none','box-shadow':'none'}:{'background-color':rgba(s.nmBg,s.nmAlpha)})});
- r('#client_inner_name',{color:s.nmColor,'font-family':nf});
+ // nameplate (text only when an image is set: the plate is part of the one image)
+ const jc={left:'flex-start',center:'center',right:'flex-end',justify:'center'}[s.nmAlign];
+ r('#client_name',{left:s.nmLeft+'%',top:s.nmTop+'%',width:s.nmW+'%',height:s.nmH+'%',display:'flex','align-items':'center','justify-content':jc,padding:'0','font-size':s.nmSize/12+'em','text-align':s.nmAlign,color:s.nmColor,'font-family':nf,
+  ...(img?{background:'none',border:'none','box-shadow':'none'}:{'background-color':rgba(s.nmBg,s.nmAlpha)})});
+ r('#client_inner_name',{color:s.nmColor,'font-family':nf,margin:'0','line-height':'1'});
  // next button
  if(s.nbType==='invisible')r('#client_chatwaiting',{display:'none'});
  else{
@@ -247,8 +264,15 @@ function gen(s){
 }
 
 const status=t=>$('#status').textContent=t;
+let lastImg;
+function detect(){
+ if(s.dbImage===lastImg)return;lastImg=s.dbImage;
+ if(!s.dbImage){s.dbAR=0;return}
+ const im=new Image();im.onload=()=>{s.dbAR=im.naturalWidth/im.naturalHeight;const o=$('#arOut');if(o)o.textContent=s.dbAR.toFixed(3)+' (width / height)';apply()};
+ im.onerror=()=>{s.dbAR=0;status('Could not load that image URL')};im.src=s.dbImage
+}
 function apply(){
- $('#live').textContent=gen(s);
+ detect();$('#live').textContent=gen(s);
  const b=$('#shB').checked;
  $('#pvx').textContent=(b?'#client_chatcontainer{outline:1px dashed #888}#client_chat{outline:1px solid #ff4d8d}#client_name{outline:1px solid #8a63ff}#client_chatwaiting{outline:1px solid #4d7dff}':'')+
   ($('#shN').checked?'':'#client_name{visibility:hidden!important}')+($('#shX').checked?'':'#client_chatwaiting{visibility:hidden!important}');
@@ -276,6 +300,8 @@ function row([k,l,t,d,o,half]){
  if(t==='col')return`<div${c}>${L}<label class="cb"><input type="color" data-k="${k}" value="${v}"><code>${v}</code></label></div>`;
  if(t==='rng')return`<div class="rg${half?'':' w'}">${L}<input type="range" data-k="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}"><output>${v}</output></div>`;
  if(t==='chk')return`<label class="chk w"><input type="checkbox" data-k="${k}"${v?' checked':''}>${l}</label>`;
+ if(t==='info')return`<div class="w lb" style="margin-top:-6px">Detected image ratio: <b id="arOut" style="color:#fff">${s.dbAR?s.dbAR.toFixed(3)+' (width / height)':'none'}</b></div>`;
+ if(t==='act')return`<button class="wb w" data-act="${k}">${l}</button>`;
  if(t==='rad')return`<div class="rd w">${L}${o.map(([a,b])=>`<label><input type="radio" name="${k}" data-k="${k}" value="${a}"${a===v?' checked':''}>${b}</label>`).join('')}</div>`;
 }
 function render(){
@@ -285,12 +311,15 @@ function render(){
  const ta=$('#cssout');if(ta)ta.value=gen(s)
 }
 function setView(v){
- $('#edit').hidden=v!=='edit';$('#full').hidden=v!=='full';
- $(v==='edit'?'#mini':'#fstage').append($('#stagebox'));$('#pvopt').open=v==='full';
+ const f=v==='full';
+ $('#edit').hidden=f;$('#full').hidden=!f;
+ if(f){$('#slot1').append($('#client_background'));$('#slot2').append($('#client_bars'));$('#slot3').append($('#buttons'));$('#pvopt').open=true;$('#pvhost').append($('#pvopt'))}
+ else{for(const id of['client_background','client_bars','buttons'])$('#stage').append($('#'+id));$('#mini').append($('#stagebox'));$('#pvopt').open=false;$('#stagebox').append($('#pvopt'))}
  document.querySelectorAll('.vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- window.dispatchEvent(new Event('resize'));fit()
+ fit()
 }
 const fit=()=>{$('#client_chatcontainer').style.fontSize=$('#client_gamewindow').clientWidth*12/256+'px'};
+$('#mtabs').onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.querySelectorAll('#mtabs button').forEach(b=>b.classList.toggle('on',b===e.target));document.querySelectorAll('#mob .pane').forEach(x=>x.hidden=x.id!==p)};
 $('.vt').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
 $('#stabs').onclick=e=>{if(e.target.dataset.sec){sec=e.target.dataset.sec;render()}};
 $('#preset').innerHTML='<option value="">Apply preset&hellip;</option>'+Object.keys(PRESETS).map(p=>`<option>${p}</option>`).join('');
@@ -313,7 +342,8 @@ $('#form').addEventListener('input',e=>{
 });
 $('#form').addEventListener('click',e=>{
  const b=e.target,id=b.id;
- if(b.dataset.up){pickFor=[b.dataset.up,b.dataset.kind];pick.accept=b.dataset.kind==='img'?'image/*':'.ttf,.otf,.woff,.woff2';pick.click()}
+ if(b.dataset.act==='_rst'){Object.assign(s,{dbW:100,dbX:0,dbY:0,dbLock:true,dbHeight:40});render();apply()}
+ else if(b.dataset.up){pickFor=[b.dataset.up,b.dataset.kind];pick.accept=b.dataset.kind==='img'?'image/*':'.ttf,.otf,.woff,.woff2';pick.click()}
  else if(id==='copycss')navigator.clipboard.writeText(gen(s)).then(()=>status('CSS copied'));
  else if(id==='dlcss')dl('webao-custom-theme.css',gen(s),'text/css');
  else if(id==='exjson')dl((s.name||'theme').replace(/\W+/g,'_')+'.json',JSON.stringify(s,null,1),'application/json');
