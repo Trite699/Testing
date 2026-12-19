@@ -700,7 +700,7 @@ function parseGuiR(ab){
   const parseEl=p=>{
     const ap=U64(p+0x40),n=ok(ap,8)?U64(ap):0,attrs=new Map();
     for(let i=0;i<n&&i<4096;i++){const a=ap+8+i*32; if(!ok(a,32)) break; attrs.set(astr(U64(a+8)),{t:U32(a),off:a+16});}
-    return {off:p,id:guid(p),ref:guid(p+16),name:wstr(U64(p+0x30)),type:astr(U64(p+0x38)),attrs,_v:new Map()};
+    return {off:p,id:guid(p),ref:guid(p+16),name:wstr(U64(p+0x30)),type:astr(U64(p+0x38)),attrs,ex1:U64(p+0x60),_v:new Map()};
   };
   // CLIP v62: 0x70-byte header, 0x28-byte nodes, 0x38-byte properties, 0x20-byte keys; vector properties (Position, Scale, ...) own child tracks x/y/z/w
   const parseClip=b=>{
@@ -762,7 +762,7 @@ function parseGuiR(ab){
   }
   const view=parseEl(U64(0x38)),sz=view.attrs.has('ScreenSize')?val(view.attrs.get('ScreenSize').t,view.attrs.get('ScreenSize').off):null;
   const fps=view.attrs.has('BaseFps')?val(10,view.attrs.get('BaseFps').off):30;
-  return {version:U32(0),viewW:sz?sz[0]:1920,viewH:sz?sz[1]:1080,baseFps:fps>0?fps:30,containers,byGuid,val};
+  return {version:U32(0),viewW:sz?sz[0]:1920,viewH:sz?sz[1]:1080,baseFps:fps>0?fps:30,containers,byGuid,val,U32,F32};
 }
 const reTrack=(tr,f)=>{
   const k=tr.ks; if(!k.length) return undefined; if(f<=k[0].f||k.length===1) return k[0].v;
@@ -788,9 +788,16 @@ class ReDoc{
     for(const c of this.P.containers) for(const e of c.els){const u=this.val(e,'UVSequence'); if(u&&!m.has(u)) m.set(u,{path:u});}
     return this._tl=[...m.values()];
   }
+  uvs(path){return R.uvs.get(uvKey(path))||null;}
   image(path){
-    const k=R.manual.get(this.name+'#'+path); let i=k&&R.images.get(k);
-    return i||R.images.get(baseName(path))||null;
+    const k=R.manual.get(this.name+'#'+path); let i=k&&R.images.get(k); if(i) return i;
+    const u=this.uvs(path); return (u&&R.images.get(baseName(u.tex)))||R.images.get(baseName(path))||null;
+  }
+  // pattern index of a sprite: Texture uses UVPatternNo; Scale9Grid keeps its pattern in the extra block after the 4 margin floats
+  pattern(el){
+    if(el.type==='via.gui.Texture'){const v=this.val(el,'UVPatternNo'); return v||0;}
+    if(el.type==='via.gui.Scale9Grid'&&el.ex1){const a=this.P.U32(el.ex1+0x14),b=this.P.U32(el.ex1+0x1c); return a||b||0;}
+    return 0;
   }
   seqsOf(a){return a.cont.states.map((s,i)=>({id:i,name:s.name,frameCount:s.clip?s.clip.len:0}));}
   instancesPlaying(){return [];}
@@ -878,8 +885,12 @@ class ReDoc{
       if(sz[0]>0&&sz[1]>0){
         const img=this.image(this.val(el,'UVSequence')||'');
         const r=reCtrl(this.val(el,'ControlPoint'),sz[0],sz[1]); grow(r,cb&&(opts.text!==false||!!img));
-        if(img){ // no .uvs decoding yet: the whole loaded image is stretched into the element
-          ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=!opts.pixelated; ctx.drawImage(img,r[0],r[1],sz[0],sz[1]);
+        if(img){ // crop comes from the loaded .uvs; without one the whole image is stretched
+          const uv=this.uvs(this.val(el,'UVSequence')||''),q=uv&&uv.rects[this.pattern(el)];
+          ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=!opts.pixelated;
+          if(q){const sx=Math.min(q[0],q[2])*img.width,sy=Math.min(q[1],q[3])*img.height,sw=Math.abs(q[2]-q[0])*img.width,sh=Math.abs(q[3]-q[1])*img.height;
+            ctx.save(); ctx.translate(r[0]+sz[0]/2,r[1]+sz[1]/2); ctx.scale(q[2]<q[0]?-1:1,q[3]<q[1]?-1:1); ctx.drawImage(img,sx,sy,sw,sh,-sz[0]/2,-sz[1]/2,sz[0],sz[1]); ctx.restore();}
+          else ctx.drawImage(img,r[0],r[1],sz[0],sz[1]);
         } else if(opts.text!==false){
           ctx.globalAlpha=Math.max(0.35,alpha); ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(r[0],r[1],sz[0],sz[1]);
           ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=lw; ctx.setLineDash([4*lw,3*lw]); ctx.strokeRect(r[0],r[1],sz[0],sz[1]); ctx.setLineDash([]);
@@ -943,6 +954,17 @@ function muxWebp(parts,w,h,dur,loop){
 // ---- app state ----
 const $=id=>document.getElementById(id);
 const R=new Renderer((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
+R.uvs=new Map();
+const uvKey=s=>String(s||'').split(/[\\/]/).pop().toLowerCase().replace(/[._]uvs(\.\d+)?$/,'');
+// .uvs ("UVS."): 24-byte header fields, texture path (UTF-16) and 0x20-byte pattern records at 0x68 (normalised u0,v0,u1,v1 at +8)
+function parseUvs(ab){
+  const dv=new DataView(ab),u8=new Uint8Array(ab),U32=o=>dv.getUint32(o,true),F32=o=>dv.getFloat32(o,true);
+  if(ab.byteLength<0x70||U32(0)!==0x5556532e) return null;
+  const n=U32(0x60),to=U32(0x30),rects=[];
+  for(let i=0;i<n&&0x68+i*32+32<=ab.byteLength;i++){const o=0x68+i*32; rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20)]);}
+  let e=to; while(e+1<ab.byteLength&&(u8[e]||u8[e+1])) e+=2;
+  return {rects,tex:new TextDecoder('utf-16le').decode(u8.subarray(to,e))};
+}
 const renderAny=(ctx,d,tg,t,view,opts)=>d.re?d.render(ctx,tg,t,view,opts):R.render(ctx,d,tg,t,view,opts);
 const docs=[]; let doc=null, tgt=null, t=0, playing=false, last=0, len=0, hov=-1, pendTex=null;
 const view={k:1,ox:0,oy:0}; const cv=$('cv'), cx=cv.getContext('2d'); let dpr=1, lastC=null, pat=null, layerRows=[], items=[];
@@ -964,7 +986,9 @@ async function loadFiles(files){
   let first=null,imgs=false,skipped=[];
   for(const f of files){
     if(/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)){await addImg(f.name,URL.createObjectURL(f));imgs=true;}
-    else{const b=await f.arrayBuffer(); if(looksGui(b)){const d=addGui(f.name,b); first=first||d;} else skipped.push(f.name);}
+    else{const b=await f.arrayBuffer(); const uv=parseUvs(b);
+      if(uv){R.uvs.set(uvKey(f.name),uv); imgs=true;}
+      else if(looksGui(b)){const d=addGui(f.name,b); first=first||d;} else skipped.push(f.name);}
   }
   if(skipped.length&&!first&&!imgs) alert('Not a recognised GUI file: '+skipped.join(', ')+(skipped.some(n=>/tean/i.test(n))?'\n(.tean text-animation files are not needed for the preview.)':''));
   fillFiles(first||doc); if(imgs) refreshTex();
@@ -1027,8 +1051,8 @@ function refreshTex(){
     const rows=doc.texList().map(tx=>{
       const im=doc.image(tx.path);
       const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex={re:true,path:tx.path};$('fm').click();}});
-      return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:baseName(tx.path)+' (atlas from '+tx.path.split('/').pop()+')'}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
-    $('tx').replaceChildren(...rows,el('div',{className:'hint',textContent:'RE Engine sprites take their crop from the .uvs file, which isn\'t decoded yet: a loaded image is stretched whole into each sprite that uses it. Name a PNG like the atlas (e.g. UV_window.png) to auto-match.'}));
+      return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(doc.uvs(tx.path)?baseName(doc.uvs(tx.path).tex):baseName(tx.path))+' ← '+tx.path.split('/').pop()+(doc.uvs(tx.path)?' (.uvs loaded)':' (.uvs not loaded)')}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
+    $('tx').replaceChildren(...rows,el('div',{className:'hint',textContent:'Drop the .uvs file (e.g. uv_window_uvs.8) together with the atlas PNG named after the texture it lists (e.g. window_IML4.png), or use Load… on a row. Without the .uvs, the image is stretched whole into each sprite.'}));
     return; }
   const rows=doc.G.textures.map(tx=>{
     const im=R.resolveTexture(doc,tx);
