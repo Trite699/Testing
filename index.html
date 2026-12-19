@@ -2,1318 +2,284 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GUI Viewer &amp; Exporter (MT Framework + RE Engine[WIP])</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3DS ROM Viewer</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-:root{
---bg-primary:#fff;--bg-secondary:#f5f5f5;--bg-success:#e6f9ee;--bg-danger:#fdecea;--bg-warn:#fff8e1;
---text-primary:#111;--text-secondary:#666;--text-tertiary:#aaa;
---text-success:#1a7a3f;--text-danger:#b71c1c;--text-warn:#7a5800;
---border-t:rgba(0,0,0,0.12);--border-s:rgba(0,0,0,0.2);--border-p:rgba(0,0,0,0.35);
---r-md:8px;--r-lg:12px;--accent:#3a5bdc;
-}
-@media(prefers-color-scheme:dark){
-:root{
---bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;
---text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;
---text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;
---border-t:rgba(255,255,255,0.1);--border-s:rgba(255,255,255,0.2);--border-p:rgba(255,255,255,0.35);
---accent:#7d9bff;
-}
-}
+:root{--bg-primary:#fff;--bg-secondary:#f5f5f5;--bg-success:#e6f9ee;--bg-danger:#fdecea;--bg-warn:#fff8e1;--text-primary:#111;--text-secondary:#666;--text-tertiary:#aaa;--text-success:#1a7a3f;--text-danger:#b71c1c;--text-warn:#7a5800;--border-t:rgba(0,0,0,.12);--border-s:rgba(0,0,0,.2);--border-p:rgba(0,0,0,.35);--r-md:8px;--r-lg:12px;--accent:#3a5bdc;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}}
+:root[data-theme="dark"]{--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text-primary);background:var(--bg-secondary);min-height:100vh;}
-.wrap{max-width:960px;margin:0 auto;padding:2rem 1rem 4rem;}
+.wrap{max-width:860px;margin:0 auto;padding:2rem 1rem 4rem;}
 h1{font-size:22px;font-weight:500;margin-bottom:4px;}
-.sub{font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5;}
-.sub code,.foot code{background:var(--bg-primary);padding:1px 5px;border-radius:4px;font-family:monospace;}
-.card{background:var(--bg-primary);border:0.5px solid var(--border-t);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:12px;}
-.card-title{font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-.card-title-right{font-size:11px;font-weight:400;color:var(--text-tertiary);text-transform:none;letter-spacing:0;}
-.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--border-s);border-radius:var(--r-md);padding:1.5rem 1rem;text-align:center;cursor:pointer;transition:border-color .15s;position:relative;}
+.sub{font-size:13px;color:var(--text-secondary);margin-bottom:20px;}
+.card{background:var(--bg-primary);border:.5px solid var(--border-t);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:12px;}
+.card-title{font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.card-title span{font-weight:400;color:var(--text-tertiary);text-transform:none;letter-spacing:0;}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--border-s);border-radius:var(--r-md);padding:1.25rem 1rem;text-align:center;cursor:pointer;position:relative;}
 .drop:hover,.drop.dragover{border-color:var(--border-p);}
-.drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.drop-icon{width:32px;height:32px;border-radius:50%;background:var(--bg-secondary);display:flex;align-items:center;justify-content:center;}
-.drop-icon svg{width:16px;height:16px;stroke:var(--text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.drop-label{font-size:13.5px;font-weight:500;}
-.drop-hint,.hint{font-size:11.5px;color:var(--text-tertiary);line-height:1.5;}
-.hint{margin-top:8px;}
-.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-.btn{font-family:inherit;font-size:13px;font-weight:500;padding:7px 16px;border-radius:var(--r-md);border:0.5px solid var(--border-s);background:transparent;color:var(--text-primary);cursor:pointer;transition:background .12s;white-space:nowrap;}
-.btn:hover:not(:disabled){background:var(--bg-secondary);}
-.btn:active:not(:disabled){transform:scale(0.98);}
-.btn:disabled{opacity:.35;cursor:default;}
-.btn.on{background:var(--bg-secondary);border-color:var(--border-p);}
-.btn-primary{background:var(--text-primary);color:var(--bg-primary);border-color:transparent;}
-.btn-primary:hover:not(:disabled){opacity:.88;background:var(--text-primary);}
-.btn-sm{font-size:11.5px;padding:5px 11px;border-radius:6px;}
-.status{font-size:13px;padding:7px 11px;border-radius:var(--r-md);margin-top:10px;background:var(--bg-secondary);color:var(--text-secondary);display:flex;align-items:flex-start;gap:6px;}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-label{font-size:13px;color:var(--text-secondary);}
+.drop-hint{font-size:11px;color:var(--text-tertiary);}
+.meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+@media(max-width:560px){.meta-grid{grid-template-columns:repeat(2,1fr);}}
+.metric{background:var(--bg-secondary);border-radius:var(--r-md);padding:8px 10px;min-width:0;}
+.metric-label{font-size:11px;color:var(--text-secondary);margin-bottom:2px;}
+.metric-val{font-size:13px;font-weight:500;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.status{font-size:13px;padding:7px 11px;border-radius:var(--r-md);margin-top:10px;background:var(--bg-secondary);color:var(--text-secondary);}
 .status.ok{background:var(--bg-success);color:var(--text-success);}
 .status.err{background:var(--bg-danger);color:var(--text-danger);}
 .status.warn{background:var(--bg-warn);color:var(--text-warn);}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;margin-top:5px;}
-.sel,input[type=number]{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:0.5px solid var(--border-s);background:var(--bg-primary);color:var(--text-primary);max-width:100%;}
-input[type=number]{width:70px;}
-.opts{display:flex;align-items:flex-end;gap:14px;margin-bottom:12px;flex-wrap:wrap;}
-.opts label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:500;color:var(--text-secondary);min-width:0;}
-.opts label.chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:6px;}
-.stage{position:relative;height:min(62vh,540px);border-radius:var(--r-md);overflow:hidden;border:0.5px solid var(--border-t);}
-canvas.view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;}
-.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text-secondary);}
-.ctl label{display:flex;align-items:center;gap:6px;}
-#sl{position:relative;flex:1;min-width:160px;height:26px;}
-#sl input{position:absolute;left:0;right:0;top:0;width:100%;margin:0;}
-#ticks{position:absolute;left:7px;right:7px;bottom:0;height:7px;}
-#ticks i{position:absolute;width:2px;height:7px;background:var(--accent);transform:translateX(-1px);}
-#info{font-size:11.5px;color:var(--text-tertiary);margin-top:8px;}
-.row{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12px;min-width:0;}
-.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.row small{color:var(--text-tertiary);}
-.dim{opacity:.4}.ok{color:var(--text-success)}.bad{color:var(--text-danger)}
-details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-secondary);font-weight:500;}
-#ly{max-height:220px;overflow:auto;margin-top:6px;}
-#items{max-height:320px;overflow:auto;margin-top:10px;border:0.5px solid var(--border-t);border-radius:var(--r-md);padding:4px 10px;}
-.badge{font-size:10.5px;padding:1px 7px;border-radius:10px;background:var(--bg-secondary);color:var(--text-secondary);}
-.badge.an{background:var(--bg-success);color:var(--text-success);}
-.foot{font-size:11px;color:var(--text-tertiary);margin-top:24px;line-height:1.6;}
+.btn{font-family:inherit;font-size:11px;font-weight:500;padding:4px 9px;border-radius:6px;border:.5px solid var(--border-s);background:transparent;color:var(--text-primary);cursor:pointer;}
+.btn:hover{background:var(--bg-secondary);}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.toolbar input{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:var(--r-md);border:.5px solid var(--border-s);background:var(--bg-secondary);color:var(--text-primary);flex:1;min-width:160px;}
+.stats{font-size:11px;color:var(--text-tertiary);margin-bottom:8px;}
+.tree-panel{border:.5px solid var(--border-t);border-radius:var(--r-md);background:var(--bg-secondary);max-height:460px;overflow:auto;padding:6px;}
+.row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;}
+.row:hover,.row.sel{background:var(--bg-primary);}
+.row.sel{outline:1px solid var(--border-p);}
+.row.folder{font-weight:500;}
+.caret{font-size:10px;color:var(--text-tertiary);width:10px;flex-shrink:0;display:inline-block;transition:transform .15s;}
+.caret.open{transform:rotate(90deg);}
+.name{font-size:12.5px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.meta{font-size:10.5px;color:var(--text-tertiary);font-family:monospace;flex-shrink:0;}
+.badge{font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--bg-warn);color:var(--text-warn);flex-shrink:0;}
+.kids{padding-left:18px;border-left:1px solid var(--border-t);margin-left:9px;}
+.empty{font-size:13px;color:var(--text-tertiary);text-align:center;padding:2rem 0;}
+pre{white-space:pre;font-family:monospace;font-size:11px;max-height:300px;overflow:auto;margin-top:8px;}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>GUI Viewer &amp; Exporter</h1>
-<p class="sub">Load binary GUI files, preview every animation and sequence, then export stills as PNG and animated sequences as animated WebP. Everything runs in your browser. Supports MT Framework <code>.gui</code> (64-bit and compact 3DS-style v0x21b12) and RE Engine <code>GUIR</code> files such as <code>sys_window_gui.620035</code> (containers, states and CLIP tracks).</p>
+  <h1>3DS ROM Viewer</h1>
+  <p class="sub">Browse every section of a Nintendo 3DS <code>.3ds</code> / <code>.cci</code> ROM (or a bare <code>.cxi</code> / <code>.cfa</code>): NCSD partitions, NCCH header, ExHeader, ExeFS and the full RomFS tree. Files are read lazily from disk, so multi-GB ROMs are fine. Nothing is uploaded.</p>
 
-<div class="card">
-<div class="card-title">Load files <span class="card-title-right" id="docinfo"></span></div>
-<label class="drop" id="dz">
-<div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
-<span class="drop-label">Click or drop GUI file(s) and texture images</span>
-<span class="drop-hint">GUI files are detected by content, so any name works (<b>.gui</b>, <b>sys_window_gui.620035</b>, …). MT textures are matched by file name (e.g. <b>window.png</b>, <b>texture_10.png</b>). RE Engine sprites use <code>.uvs</code> + atlas PNGs (or draw as placeholders if missing).</span>
-<input type="file" id="fi" multiple>
-</label>
-<div id="tx" style="margin-top:8px"></div>
-<input type="file" id="fm" accept="image/*" hidden>
-</div>
+  <div class="card">
+    <div class="card-title">Load ROM<span id="badge"></span></div>
+    <label class="drop" id="drop">
+      <span class="drop-label" id="drop-text">Click or drop a .3ds / .cci / .cxi / .cfa file</span>
+      <span class="drop-hint">Decrypted dumps only. Encrypted content is listed as raw blobs, since it can't be parsed without console keys.</span>
+      <input type="file" id="file-input">
+    </label>
+    <div class="meta-grid" id="meta" style="display:none"></div>
+    <div class="status" id="status" style="display:none"></div>
+  </div>
 
-<div class="card" id="pv" style="display:none">
-<div class="card-title">Preview</div>
-<div class="opts">
-<label>File<select class="sel" id="fs"></select></label>
-<label>Animation<select class="sel" id="as"></select></label>
-<label>Sequence<select class="sel" id="ss"></select></label>
-<label>Placement<select class="sel" id="ps"><option value="instance">In-game (instance)</option><option value="center">Centered</option></select></label>
-</div>
-<div class="stage"><canvas class="view" id="cv"></canvas></div>
-<div class="ctl">
-<button class="btn btn-sm" id="pl">Play</button><button class="btn btn-sm" id="st">Step</button>
-<label><input type="checkbox" id="lp" checked> Loop</label>
-<div id="sl"><input type="range" id="fr" min="0" max="0" step="0.01" value="0"><div id="ticks"></div></div>
-<span id="fl" style="min-width:110px;font-variant-numeric:tabular-nums"></span>
-<label>Speed <select class="sel" id="sp"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
-<label>Source FPS <input type="number" id="fps" value="60" min="1" max="240"></label>
-</div>
-<div class="ctl">
-<label><input type="checkbox" id="oTxt" checked> Text / sprite placeholders</label>
-<label><input type="checkbox" id="oPix"> Pixelated</label>
-<label><input type="checkbox" id="oBox"> Object bounds</label>
-<label>Background <select class="sel" id="oBg"><option value="checker">Checker</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
-<button class="btn btn-sm" id="fit">Fit view</button>
-</div>
-<div id="info"></div>
-<details><summary>Layers (click to hide)</summary><div id="ly"></div></details>
-</div>
+  <div class="card" id="contents" style="display:none">
+    <div class="card-title">Contents<span id="count"></span></div>
+    <div class="toolbar">
+      <input type="text" id="filter" placeholder="Filter files by path…" oninput="render()">
+      <button class="btn" onclick="expandAll(true)">Expand all</button>
+      <button class="btn" onclick="expandAll(false)">Collapse all</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tree-panel" id="tree"></div>
+  </div>
 
-<div class="card" id="ex" style="display:none">
-<div class="card-title">Export <span class="card-title-right">PNG for stills · animated WebP for animations</span></div>
-<div class="opts">
-<label>Area<select class="sel" id="xa"><option value="crop">Crop to content</option><option value="screen">Full GUI screen</option></select></label>
-<label>Scale<select class="sel" id="xs"><option value="tex">Native texture size</option><option value="1">1× GUI units</option><option value="2">2×</option><option value="4">4×</option></select></label>
-<label>Output FPS<input type="number" id="xf" value="30" min="1" max="120"></label>
-<label>WebP quality<select class="sel" id="xq"><option value="1">Lossless</option><option value="0.9">High (0.9)</option><option value="0.75">Medium (0.75)</option></select></label>
-<label>Background<select class="sel" id="xb"><option value="">Transparent</option><option value="#000000">Black</option><option value="#ffffff">White</option></select></label>
-<label class="chk"><input type="checkbox" id="xl" checked> Loop forever</label>
-</div>
-<div class="btn-row">
-<button class="btn btn-primary" id="xpng">Current frame → PNG</button>
-<button class="btn btn-primary" id="xwebp">Current animation → WebP</button>
-<button class="btn" id="xfr">Frames → PNG .zip</button>
-</div>
-<div class="card-title" style="margin:16px 0 0">All sequences in loaded files <span class="card-title-right" id="icount"></span></div>
-<div id="items"></div>
-<div class="btn-row" style="margin-top:10px">
-<button class="btn btn-sm" id="sa">Select animated</button><button class="btn btn-sm" id="sall">Select all</button><button class="btn btn-sm" id="snone">Select none</button>
-<button class="btn btn-primary" id="xzip" disabled>Export selected as .zip</button>
-</div>
-<p class="hint">Animated sequences (two or more keyframes) become animated WebP, the rest become PNG stills. Crop mode uses one fixed box over the whole animation so frames never shift. WebP encoding uses your browser's encoder (Chrome, Edge, Opera, Brave); Firefox and Safari can't produce WebP from a canvas.</p>
-<div class="status" id="xst" style="display:none"></div>
-</div>
-
-<p class="foot">MT Framework parsing follows the <code>cGUI</code> binary layout; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip; child animations restart whenever their <code>ChildSequenceId</code> changes. <b>RE Engine (GUIR):</b> the element tree is built by following container references; a state (DEFAULT, FADE_IN, POS_3…) applies the matching CLIP of every container that has it. Supported tracks are Visible and the x/y/z(w) components of Position, Scale, Rotation, ColorScale and Color, interpolated linearly; easing flags and <code>.tean</code> text animations are not decoded. Text objects are placeholders in the preview only (never in exports).</p>
+  <div class="card" id="detail" style="display:none">
+    <div class="card-title">Details<span id="detail-size"></span></div>
+    <div class="meta-grid" id="detail-meta"></div>
+    <div style="margin-top:10px"><button class="btn" id="dl-btn">Download</button></div>
+    <pre id="hexview"></pre>
+  </div>
 </div>
 
 <script>
-// ---- GUI binary parser ----
-const OBJ_TYPES = {
-  473969240:'cGUIObjRoot',122938906:'cGUIObjColorAdjust',351760238:'cGUIObj2D',229195642:'cGUIObjScissorMask',
-  796866380:'cGUIObjNull',663214884:'cGUIObjChildAnimationRoot',1587625923:'cGUIObjPolygon',459477923:'cGUIObjTexture',
-  1332881660:'cGUIObjTextureSet',1601273156:'cGUIObjMaterial',800599726:'cGUIObjMessage',826240196:'cGUIObjText',
-  1344422210:'cGUIObjEffect',2129076721:'cGUIObjBaseModel',691640339:'cGUIObjHitRect',471103525:'cGUIObjModel',
-  304564904:'cGUIObjSizeAdjustMessage',
-  1916600852:'cGUIInstAnimVariable',2084773514:'cGUIInstAnimControl',1923362099:'cGUIInstRoot',1100687399:'cGUIInstNull',
-  1882551812:'cGUIInstScissorMask',497711579:'cGUIInstAnimation',981162009:'cGUIInstGauge',1252007991:'cGUIInstAutoAnimation',
-  1235707108:'cGUIInstInput',1786326969:'cGUIInstButtonList',2133789891:'cGUIInstScrollBar',579080650:'cGUIInstSlider',
-  1608217519:'cGUIInstText',9506454:'cGUIInstButtonGrid',546128602:'cGUIInstButtonGridLink',428837245:'cGUIInstButtonTree',
-  1108543649:'cGUIInstChangeNumInput',1352762334:'cGUIInstColorPallet',675048259:'cGUIInstCursor',524580423:'cGUIInstFreeCursor',
-  1827074792:'cGUIInstItemGrid',17244926:'cGUIInstMessage',47863894:'cGUIInstMouseOverFilter',
-  0x413023E9:'cGUIObjTexWithParam',0x27A477BF:'cGUIObjBlendTextureSample',0x0AD8C6E9:'cGUIObjFreePolygon',
-  0x35929810:'cFestaGUIObjPolygon',0x7050B470:'cFestaGUIObjTexture'
-};
-// Compact 32-bit layout (3DS-style, version 0x21b12): 24-byte animations, 12-byte sequences, 36-byte objects,
-// 16-byte objSeqs/initParams, 24-byte params, 8-byte keys, 36-byte instances, 32-bit offsets and string refs.
-function isCompactGUI(ab){
-  if(ab.byteLength<0x120) return false;
-  const dv=new DataView(ab), U=o=>dv.getUint32(o,true);
-  if(U(0)!==0x495547) return false;
-  if(U(4)===0x21b12) return true;
-  const w=U(0x90),h=U(0x94);
-  return U(0x9C)===0x120&&U(8)===ab.byteLength&&w>0&&w<=8192&&h>0&&h<=8192;
-}
-function parseCompactGUI(ab){
-  const dv=new DataView(ab), u8=new Uint8Array(ab);
-  const U32=o=>dv.getUint32(o,true), S32=o=>dv.getInt32(o,true), U16=o=>dv.getUint16(o,true), S16=o=>dv.getInt16(o,true), F32=o=>dv.getFloat32(o,true);
-  const h={version:U32(4),fileSize:U32(8),compact:true};
-  const cn=['animation','sequence','object','objSequence','initParam','param','key','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchCondition','switchOperator','variable','texture','font','fontFilter','message','guiResource'];
-  h.num={}; cn.forEach((n,i)=>h.num[n]=U32(0x28+i*4));
-  h.vertexBufferSize=U32(0x88); h.optionBitFlag=U32(0x8C); h.viewW=U32(0x90); h.viewH=U32(0x94); h.startFlow=U32(0x98);
-  const on=['animation','sequence','object','objSequence','initParam','param','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchOperator','switchCondition','variable','texture','font','fontFilter','message','guiResource','string','key','kv8','kv32','kv128','extend','unk','vertex'];
-  h.off={}; on.forEach((n,i)=>h.off[n]=U32(0x9C+i*4));
-  const str=rel=>{const a=h.off.string+rel; if(a>=u8.length) return ''; let e=a; while(e<u8.length&&u8[e]!==0)e++; return new TextDecoder().decode(u8.subarray(a,e));};
-  const type=t=>OBJ_TYPES[t]||('0x'+t.toString(16));
-  const G={header:h,animations:[],sequences:[],objects:[],objSeqs:[],initParams:[],params:[],keys:[],instances:[],textures:[],vertices:null};
-  const kv8=h.off.kv8,kv32=h.off.kv32,kv128=h.off.kv128;
-  for(let i=0;i<h.num.animation;i++){const b=h.off.animation+i*24;
-    G.animations.push({index:i,id:U32(b),objectNum:U16(b+4),sequenceNum:U16(b+6),drawableNum:U16(b+8),animParamNum:U16(b+10),rootObject:U32(b+12),name:str(U32(b+16)),sequenceIndex:U32(b+20)});}
-  for(let i=0;i<h.num.sequence;i++){const b=h.off.sequence+i*12;
-    G.sequences.push({index:i,id:U32(b),frameCount:U32(b+4),name:str(U32(b+8))});}
-  for(let i=0;i<h.num.object;i++){const b=h.off.object+i*36,t=U32(b+20);
-    G.objects.push({index:i,id:U32(b),initNum:u8[b+4],animNum:u8[b+5],next:S32(b+8),child:S32(b+12),name:str(U32(b+16)),typeHash:t,type:type(t),initIndex:U32(b+24),objSeqIndex:U32(b+28),extOff:S32(b+32)});}
-  for(let i=0;i<h.num.objSequence;i++){const b=h.off.objSequence+i*16;
-    G.objSeqs.push({index:i,attr:U16(b),initNum:u8[b+2],paramNum:u8[b+3],loopStart:S16(b+4),frameCount:S16(b+6),initIndex:U32(b+8),paramIndex:U32(b+12)});}
-  const readValue=(t,off,i)=>{
-    switch(t){
-      case 3: case 17: case 18: return u8[kv8+off+i];
-      case 2: case 15: return F32(kv32+off+i*4);
-      case 4: {const a=kv128+off+i*16; return [F32(a),F32(a+4),F32(a+8),F32(a+12)];}
-      case 6: return str(U32(kv32+off+i*4));
-      default: return U32(kv32+off+i*4);
-    }};
-  for(let i=0;i<h.num.initParam;i++){const b=h.off.initParam+i*16,t=u8[b],off=U32(b+12);
-    G.initParams.push({index:i,type:t,use:u8[b+1],name:str(U32(b+8)),value:(t===17||t===18)?off:readValue(t,off,0)});}
-  for(let i=0;i<h.num.param;i++){const b=h.off.param+i*24,t=u8[b],cnt=u8[b+1],vo=U32(b+20);
-    const p={index:i,type:t,count:cnt,parentId:U32(b+8),name:str(U32(b+12)),keyIndex:U32(b+16),valOff:vo,values:[]};
-    if(vo!==0xFFFFFFFF) for(let k=0;k<cnt;k++) p.values.push(readValue(t,vo,k));
-    G.params.push(p);}
-  for(let i=0;i<h.num.key;i++){const b=h.off.key+i*8,d=U32(b),co=U32(b+4); let curve=null;
-    if(co!==0&&h.off.extend+co+64<=u8.length){const a=h.off.extend+co;curve={x:[],y:[]};for(let k=0;k<8;k++)curve.x.push(F32(a+k*4));for(let k=0;k<8;k++)curve.y.push(F32(a+32+k*4));}
-    G.keys.push({index:i,frame:d&0xFFFFFF,mode:d>>>24,curve});}
-  for(let i=0;i<h.num.instance;i++){const b=h.off.instance+i*36,t=U32(b+24);
-    G.instances.push({index:i,id:U32(b),attr:U32(b+4),next:S32(b+8),child:S32(b+12),initNum:U32(b+16),name:str(U32(b+20)),typeHash:t,type:type(t),initIndex:U32(b+28)});}
-  const nQ=Math.floor(h.vertexBufferSize/52), S=6;
-  if(nQ&&h.off.vertex+nQ*52<=u8.length){
-    const V=new Float32Array(nQ*6*S);
-    for(let q=0;q<nQ;q++){const a=h.off.vertex+q*52,o=q*6*S;
-      V[o]=F32(a);V[o+1]=F32(a+4);V[o+4]=F32(a+32);V[o+5]=F32(a+36);
-      V[o+3*S]=F32(a+8);V[o+3*S+1]=F32(a+12);V[o+3*S+4]=F32(a+40);V[o+3*S+5]=F32(a+44);}
-    G.vertices=V;
-  }
-  G.readExtend=(obj)=>{
-    if(obj.extOff<0) return null; const a=h.off.extend+obj.extOff;
-    if(obj.type==='cGUIObjChildAnimationRoot') return {resourceId:-1,animationId:S32(a)};
-    if(obj.type==='cGUIObjTextureSet') return {count:U32(a),vertexIndex:U32(a+4)*6,uvs:[]};
-    return {raw:[U32(a),U32(a+4),U32(a+8),U32(a+12)]};
-  };
-  G.initParamsOf=(o)=>G.initParams.slice(o.initIndex,o.initIndex+o.initNum);
-  const ids=new Set(G.textures.map(t=>t.id));
-  const addTex=v=>{if(typeof v==='number'&&!ids.has(v)){ids.add(v);G.textures.push({index:G.textures.length,id:v,meta:0,width:0,height:0,path:'texture_'+v,name:'',synthetic:true});}};
-  G.initParams.forEach(p=>{if(p.name==='Texture')addTex(p.value);});
-  G.params.forEach(p=>{if(p.name==='Texture')p.values.forEach(addTex);});
-  return G;
-}
-function parseGUI(arrayBuffer){
-  if(isCompactGUI(arrayBuffer)) return parseCompactGUI(arrayBuffer);
-  const dv=new DataView(arrayBuffer), u8=new Uint8Array(arrayBuffer);
-  const U32=o=>dv.getUint32(o,true), S32=o=>dv.getInt32(o,true), U16=o=>dv.getUint16(o,true), S16=o=>dv.getInt16(o,true), F32=o=>dv.getFloat32(o,true);
-  const U64=o=>dv.getUint32(o,true)+dv.getUint32(o+4,true)*4294967296;
-  if(!(u8[0]===0x47&&u8[1]===0x55&&u8[2]===0x49)) throw new Error('Not a GUI file (bad magic)');
-  const h={version:U32(4),fileSize:U32(8)};
-  const cn=['animation','sequence','object','objSequence','initParam','param','key','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchCondition','switchOperator','variable','texture','font','fontFilter','message','guiResource','generalResource','cameraSetting','instExeParam'];
-  let o=0x28; h.num={};
-  for(const n of cn){h.num[n]=U32(o);o+=4;}
-  h.vertexBufferSize=U32(o);o+=4; h.optionBitFlag=U32(o);o+=4; h.viewW=U32(o);o+=4; h.viewH=U32(o);o+=4;
-  h.startFlow=U64(o);o+=8;
-  const on=['animation','sequence','object','objSequence','initParam','param','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchOperator','switchCondition','variable','texture','font','fontFilter','message','guiResource','generalResource','cameraSetting','string','key','kv8','kv32','kv128','extend','instExeParam','vertex'];
-  h.off={}; for(const n of on){h.off[n]=U64(o);o+=8;}
-  const cstr=(abs)=>{let e=abs;while(e<u8.length&&u8[e]!==0)e++;return new TextDecoder().decode(u8.subarray(abs,e));};
-  const str=rel=>cstr(h.off.string+rel);
-  const type=t=>OBJ_TYPES[t]||('0x'+t.toString(16));
-  const G={header:h,animations:[],sequences:[],objects:[],objSeqs:[],initParams:[],params:[],keys:[],instances:[],textures:[],vertices:null};
-  for(let i=0;i<h.num.animation;i++){const b=h.off.animation+i*32;
-    G.animations.push({index:i,id:U32(b),objectNum:U16(b+4),sequenceNum:U16(b+6),drawableNum:U16(b+8),animParamNum:U16(b+10),rootObject:U32(b+12),name:str(U32(b+16)),sequenceIndex:U32(b+24)});}
-  for(let i=0;i<h.num.sequence;i++){const b=h.off.sequence+i*16;
-    G.sequences.push({index:i,id:U32(b),frameCount:U32(b+4),name:str(U32(b+8))});}
-  for(let i=0;i<h.num.object;i++){const b=h.off.object+i*56;
-    const t=U32(b+24);
-    G.objects.push({index:i,id:U32(b),initNum:u8[b+4],animNum:u8[b+5],next:S32(b+8),child:S32(b+12),name:str(U32(b+16)),typeHash:t,type:type(t),initIndex:U32(b+32),objSeqIndex:U32(b+40),extOff:S32(b+48)});}
-  for(let i=0;i<h.num.objSequence;i++){const b=h.off.objSequence+i*24;
-    G.objSeqs.push({index:i,attr:U16(b),initNum:u8[b+2],paramNum:u8[b+3],loopStart:S16(b+4),frameCount:S16(b+6),initIndex:U32(b+8),paramIndex:U32(b+16)});}
-  const kv8=h.off.kv8,kv32=h.off.kv32,kv128=h.off.kv128;
-  const readVec=a=>[F32(a),F32(a+4),F32(a+8),F32(a+12)];
-  const readValue=(t,off,i)=>{
-    switch(t){
-      case 3: case 17: case 18: return u8[kv8+off+i];
-      case 2: case 15: return F32(kv32+off+i*4);
-      case 4: return readVec(kv128+off+i*16);
-      case 6: return str(U64(kv32+off+i*8));
-      default: return U32(kv32+off+i*4);
-    }};
-  for(let i=0;i<h.num.initParam;i++){const b=h.off.initParam+i*32;
-    const t=u8[b+8], off=U32(b+24); let v;
-    if(t===17||t===18) v=off; else v=readValue(t,off,0);
-    G.initParams.push({index:i,type:t,use:u8[b+9],name:str(U32(b+16)),value:v});}
-  for(let i=0;i<h.num.param;i++){const b=h.off.param+i*40;
-    const t=u8[b+8],cnt=u8[b+9];
-    G.params.push({index:i,type:t,count:cnt,parentId:U32(b+12),name:str(U32(b+16)),keyIndex:U32(b+24),valOff:U32(b+32),values:[]});
-    const p=G.params[G.params.length-1];
-    if(p.valOff!==0xFFFFFFFF) for(let k=0;k<cnt;k++) p.values.push(readValue(t,p.valOff,k));}
-  for(let i=0;i<h.num.key;i++){const b=h.off.key+i*16; const d=U32(b); const co=U32(b+4);
-    let curve=null;
-    if(co!==0){const a=h.off.extend+co;curve={x:[],y:[]};for(let k=0;k<8;k++)curve.x.push(F32(a+k*4));for(let k=0;k<8;k++)curve.y.push(F32(a+32+k*4));}
-    G.keys.push({index:i,frame:d&0xFFFFFF,mode:d>>>24,curve});}
-  for(let i=0;i<h.num.instance;i++){const b=h.off.instance+i*56; const t=U32(b+32);
-    G.instances.push({index:i,id:U32(b),attr:U32(b+4),next:S32(b+8),child:S32(b+12),initNum:U32(b+16),name:str(U32(b+24)),typeHash:t,type:type(t),initIndex:U32(b+40)});}
-  for(let i=0;i<h.num.texture;i++){const b=h.off.texture+i*72; const po=U32(b+32), no=U32(b+40);
-    G.textures.push({index:i,id:U32(b),meta:U32(b+4),width:U16(b+8),height:U16(b+10),path:po!==0xFFFFFFFF?str(po):'',name:no!==0xFFFFFFFF?str(no):''});}
-  G.readExtend=(obj)=>{
-    if(obj.extOff<0) return null; const a=h.off.extend+obj.extOff;
-    if(obj.type==='cGUIObjChildAnimationRoot') return {resourceId:S32(a),animationId:S32(a+4)};
-    if(obj.type==='cGUIObjTextureSet'){const n=U32(a);return {count:n,vertexIndex:U32(a+4),uvs:[...Array(n)].map((_,k)=>[F32(a+16+k*16),F32(a+20+k*16),F32(a+24+k*16),F32(a+28+k*16)])};}
-    return {raw:[U32(a),U32(a+4),U32(a+8),U32(a+12)]};
-  };
-  if(h.vertexBufferSize){G.vertices=new Float32Array(arrayBuffer.slice(h.off.vertex,h.off.vertex+h.vertexBufferSize));}
-  G.initParamsOf=(o)=>G.initParams.slice(o.initIndex,o.initIndex+o.initNum);
-  return G;
-}
-
-// ---- engine: animation evaluation + canvas renderer ----
-const EPS=1.1920929e-7, DEG=Math.PI/180;
-const ident=()=>({xx:1,xy:0,yx:0,yy:1,tx:0,ty:0});
-const apply=(m,x,y)=>[x*m.xx+y*m.yx+m.tx, x*m.xy+y*m.yy+m.ty];
-function concat(a,b){
-  return {xx:b.xx*a.xx+b.yx*a.xy, xy:b.xy*a.xx+b.yy*a.xy,
-          yx:b.xx*a.yx+b.yx*a.yy, yy:b.xy*a.yx+b.yy*a.yy,
-          tx:b.xx*a.tx+b.yx*a.ty+b.tx, ty:b.xy*a.tx+b.yy*a.ty+b.ty};
-}
-function composeTransform(P,parent){
-  if(!P.has('PosX')) return parent;
-  const px=P.get('PosX')||0, py=P.get('PosY')||0;
-  let rot=0; if(P.has('Rotation')) rot=P.get('Rotation'); else if(P.has('RotationZ')) rot=P.get('RotationZ');
-  const ryv=P.has('RotationY')?(P.get('RotationY')||0):0, rxv=P.has('RotationX')?(P.get('RotationX')||0):0;
-  const cyaw=ryv?Math.cos(ryv*DEG):1, cpit=rxv?Math.cos(rxv*DEG):1;
-  const sx=P.has('SclX')?P.get('SclX'):1, sy=P.has('SclY')?P.get('SclY'):1;
-  const refPos=P.has('ReferencePosition')?!!P.get('ReferencePosition'):true;
-  const refRot=P.has('ReferenceRotation')?!!P.get('ReferenceRotation'):true;
-  const rsx=P.has('ReferenceScaleX')?P.get('ReferenceScaleX'):3, rsy=P.has('ReferenceScaleY')?P.get('ReferenceScaleY'):3;
-  const psx=Math.hypot(parent.xx,parent.xy), psy=Math.hypot(parent.yx,parent.yy);
-  const ref=ident();
-  if(refPos){ref.tx=parent.tx;ref.ty=parent.ty;}
-  if(refRot){
-    if(psx>=EPS){ref.xx=parent.xx/psx;ref.xy=parent.xy/psx;} else {ref.xx=parent.xx;ref.xy=parent.xy;}
-    if(psy>=EPS){ref.yx=parent.yx/psy;ref.yy=parent.yy/psy;} else {ref.yx=parent.yx;ref.yy=parent.yy;}
-  }
-  const toPos=t=>t===1||t===3, toSize=t=>t===2||t===3;
-  const szx=(toSize(rsx)?psx:1)*sx*cyaw, szy=(toSize(rsy)?psy:1)*sy*cpit;
-  const pcx=toPos(rsx)?psx:1, pcy=toPos(rsy)?psy:1;
-  const c=Math.cos(rot*DEG), s=Math.sin(rot*DEG);
-  const local={xx:c*szx,xy:s*szx,yx:-s*szy,yy:c*szy,tx:px*pcx,ty:py*pcy};
-  return concat(local,ref);
-}
-function controlRect(cp,w,h){
-  const hz=cp&3, vt=(cp>>2)&3;
-  const x0=hz===1?-w/2:hz===2?-w:0, y0=vt===1?-h/2:vt===2?-h:0;
-  return [x0,y0,x0+w,y0+h];
-}
-const ALIGN_ANCHOR=(a,w,h)=>[[0,0],[0,0],[w/2,0],[w,0],[0,h/2],[w/2,h/2],[w,h/2],[0,h],[w/2,h],[w,h]][a]||[0,0];
-
-function hermiteCurve(c,x){
-  const X=c.x,Y=c.y; if(x<=X[0]) return Y[0];
-  if(x>=1){for(let i=0;i<8;i++) if(X[i]===1) return Y[i];}
-  let n=0; for(let i=1;i<8;i++){ if(X[i]>x){n=i-1;break;} }
-  const dx=X[n+1]-X[n]; let dy;
-  if(n===0) dy=Y[n+1]-Y[n]; else {const dx0=X[n]-X[n-1],dy0=Y[n]-Y[n-1]; dy=(Y[n+1]-((1-dx/dx0)*dy0+Y[n-1]))*0.5;}
-  let _dy; if(X[n+1]===1||n>5) _dy=Y[n+1]-Y[n]; else {const dx1=X[n+2]-X[n+1],dy1=Y[n+2]-Y[n+1]; _dy=((dx/dx1)*dy1+Y[n+1]-Y[n])*0.5;}
-  const r=(x-X[n])/dx, rsq=r*r, rcb=rsq*r;
-  return (2*(Y[n]-Y[n+1])+dy+_dy)*rcb+(3*(Y[n+1]-Y[n])-dy-dy-_dy)*rsq+r*dy+Y[n];
-}
-function ease(mode,r,key){
-  switch(mode){
-    case 3: return r;
-    case 6: return r*r;
-    case 7: return 1-(1-r)*(1-r);
-    case 5: case 8: return key.curve?hermiteCurve(key.curve,r):r*r*(3-2*r);
-    default: return null;
-  }
-}
-function evalParam(G,p,f){
-  const n=p.values.length; if(!n) return undefined;
-  const keys=G.keys.slice(p.keyIndex,p.keyIndex+n);
-  if(n===1||f<=keys[0].frame) return p.values[0];
-  let i=0; for(let k=0;k<n;k++){ if(keys[k].frame<=f) i=k; else break; }
-  if(i>=n-1) return p.values[n-1];
-  const a=p.values[i], b=p.values[i+1], k0=keys[i], k1=keys[i+1];
-  const span=k1.frame-k0.frame; if(span<=0) return b;
-  const e=ease(k0.mode,(f-k0.frame)/span,k0);
-  if(e===null) return a;
-  if(typeof a==='number' && (p.type===2||p.type===15)) return a+(b-a)*e;
-  if(Array.isArray(a)) return a.map((v,j)=>v+(b[j]-v)*e);
-  return a;
-}
-function objFrame(os,t){
-  if(!os||!os.frameCount) return 0;
-  if(t<=os.frameCount) return t;
-  if((os.attr&1) && os.frameCount>os.loopStart){const len=os.frameCount-os.loopStart; return os.loopStart+((t-os.loopStart)%len);}
-  return os.frameCount;
-}
-
-class GuiDoc{
-  constructor(name,G){
-    this.name=name; this.G=G; this.hidden=new Set(); this._base=new Map(); this._ext=new Map();
-    const I=G.instances; this.parent=new Array(I.length).fill(-1);
-    I.forEach((inst,i)=>{let j=inst.child; while(j>=0&&j<I.length){this.parent[j]=i;j=I[j].next;}});
-    this.roots=I.map((_,i)=>i).filter(i=>this.parent[i]<0);
-  }
-  seqsOf(a){return this.G.sequences.slice(a.sequenceIndex,a.sequenceIndex+a.sequenceNum);}
-  animById(id){return this.G.animations.find(a=>a.id===id);}
-  baseMap(obj){
-    let m=this._base.get(obj); if(!m){m=new Map();for(const p of this.G.initParamsOf(obj)) m.set(p.name,p.value);this._base.set(obj,m);} return m;
-  }
-  ext(obj){let e=this._ext.get(obj); if(e===undefined){e=this.G.readExtend(obj);this._ext.set(obj,e);} return e;}
-  resolve(obj,seqLocal,t){
-    const G=this.G, P=new Map(this.baseMap(obj));
-    const os=G.objSeqs[obj.objSeqIndex+seqLocal];
-    if(os){
-      for(let i=0;i<os.initNum;i++){const p=G.initParams[os.initIndex+i]; if(p) P.set(p.name,p.value);}
-      const f=objFrame(os,t);
-      for(let i=0;i<os.paramNum;i++){const p=G.params[os.paramIndex+i]; if(!p) continue; const v=evalParam(G,p,f); if(v!==undefined) P.set(p.name,v);}
-    }
-    return P;
-  }
-  childTime(obj,seqLocal,t,P){
-    const G=this.G, os=G.objSeqs[obj.objSeqIndex+seqLocal]; let start=0;
-    if(os) for(let k=0;k<os.paramNum;k++){
-      const p=G.params[os.paramIndex+k]; if(!p||(p.name!=='ChildSequenceId'&&p.name!=='ChildAnimPlay')||!p.values.length) continue;
-      let i=0; for(let q=0;q<p.values.length;q++){ if(G.keys[p.keyIndex+q].frame<=t) i=q; else break; }
-      if(p.name==='ChildAnimPlay'&&!p.values[i]) continue;
-      while(i>0&&p.values[i-1]===p.values[i]) i--;
-      if(i>0) start=Math.max(start,G.keys[p.keyIndex+i].frame);
-    }
-    if(P.has('ChildAnimPlay')&&!P.get('ChildAnimPlay')) return 0;
-    return Math.max(0,t-start);
-  }
-  instParams(i){return this.baseMap(this.G.instances[i]);}
-  instAnimTarget(i){
-    const P=this.instParams(i); const inst=this.G.instances[i];
-    if(inst.type!=='cGUIInstAnimation') return null;
-    const res=P.get('ResourceId'); if(res!==undefined&&res!==0xFFFFFFFF) return {external:true};
-    const a=this.animById(P.get('AnimationId')); if(!a) return null;
-    const seqs=this.seqsOf(a); let sl=seqs.findIndex(s=>s.id===P.get('SequenceId')); if(sl<0) sl=0;
-    return {anim:a,seqLocal:sl};
-  }
-  instWorld(i,view){
-    const chain=[]; for(let j=i;j>=0;j=this.parent[j]) chain.push(j);
-    let w=null;
-    for(let k=chain.length-1;k>=0;k--){
-      const j=chain[k],P=this.instParams(j);
-      if(w===null){const al=P.get('Alignment')||0; const [ax,ay]=ALIGN_ANCHOR(al,view.w,view.h); w={...ident(),tx:ax,ty:ay};}
-      w=composeTransform(P,w);
-    }
-    return w;
-  }
-  instancesPlaying(animId){return this.G.instances.map((x,i)=>i).filter(i=>{const t=this.instAnimTarget(i);return t&&t.anim&&t.anim.id===animId;});}
-  seqLength(anim,seqLocal){
-    const G=this.G; let len=(this.seqsOf(anim)[seqLocal]||{}).frameCount||0;
-    const end=anim.rootObject+anim.objectNum;
-    for(let i=anim.rootObject;i<end&&i<G.objects.length;i++){
-      const o=G.objects[i]; const os=G.objSeqs[o.objSeqIndex+seqLocal]; if(os&&os.frameCount>len) len=os.frameCount;
-    }
-    return len;
-  }
-  keyFrames(anim,seqLocal){
-    const G=this.G,out=new Set(); const end=anim.rootObject+anim.objectNum;
-    for(let i=anim.rootObject;i<end&&i<G.objects.length;i++){
-      const o=G.objects[i]; const os=G.objSeqs[o.objSeqIndex+seqLocal]; if(!os) continue;
-      for(let k=0;k<os.paramNum;k++){const p=G.params[os.paramIndex+k]; if(!p) continue; for(let q=0;q<p.values.length;q++) out.add(G.keys[p.keyIndex+q].frame);}
-    }
-    return [...out].sort((a,b)=>a-b);
-  }
-}
-
-const baseName=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(tex|rtex|png|dds|jpg|jpeg|webp)$/i,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'').toLowerCase();
-function texKeys(tex){
-  const b=baseName(tex.path), n=baseName(tex.name), ks=[b];
-  if(/_nomip$/.test(b)) ks.push(b.replace(/_nomip$/,'')); ks.push(n); return ks.filter(Boolean);
-}
-const GRAD_KEYS=['VertexColorLeft','VertexColorRight','VertexColorUp','VertexColorDown'];
-class Renderer{
-  constructor(makeCanvas){this.makeCanvas=makeCanvas;this.images=new Map();this.manual=new Map();this._tint=new Map();this._bake=new Map();this._imgId=0;}
-  addImage(key,img){img.__id=++this._imgId; this.images.set(key.toLowerCase(),img); this._tint.clear(); this._bake.clear();}
-  resolveTexture(doc,tex){
-    const mk=doc.name+'#'+tex.id; if(this.manual.has(mk)){const i=this.images.get(this.manual.get(mk)); if(i) return i;}
-    for(const k of texKeys(tex)){const i=this.images.get(k); if(i) return i;}
-    return null;
-  }
-  tinted(img,sx,sy,sw,sh,r,g,b){
-    const key=img.__id+'|'+sx+','+sy+','+sw+','+sh+'|'+r+','+g+','+b; let c=this._tint.get(key); if(c) return c;
-    const w=Math.max(1,Math.ceil(sw)),h=Math.max(1,Math.ceil(sh)); c=this.makeCanvas(w,h); const x=c.getContext('2d');
-    x.drawImage(img,sx,sy,sw,sh,0,0,w,h); x.globalCompositeOperation='multiply'; x.fillStyle=`rgb(${r},${g},${b})`; x.fillRect(0,0,w,h);
-    x.globalCompositeOperation='destination-in'; x.drawImage(img,sx,sy,sw,sh,0,0,w,h);
-    if(this._tint.size>600) this._tint.clear(); this._tint.set(key,c); return c;
-  }
-  collectAnim(doc,anim,seqLocal,t,world,tint,ctx,items,stack,instPrio,depthGuard){
-    const G=doc.G; let idx=anim.rootObject, guard=0;
-    while(idx>=0&&idx<G.objects.length&&guard++<=G.objects.length){
-      this.visit(doc,G.objects[idx],anim,seqLocal,t,world,tint,ctx,items,stack,instPrio,depthGuard); idx=G.objects[idx].next;
-    }
-  }
-  visit(doc,obj,anim,seqLocal,t,parentWorld,parentTint,ctx,items,stack,instPrio,depth){
-    if(depth>64) return; const G=doc.G;
-    const P=doc.resolve(obj,seqLocal,t);
-    const vis=P.has('Visible')?!!P.get('Visible'):true;
-    const state={obj,visible:vis};
-    ctx.states.push(state);
-    if(!vis) return;
-    const world=composeTransform(P,parentWorld);
-    let tint=parentTint;
-    if(obj.type==='cGUIObjColorAdjust'&&P.has('ColorScale')){const c=P.get('ColorScale');tint=tint.map((v,i)=>v*c[i]);}
-    const hiddenByUser=doc.hidden.has(obj.index);
-    const prio=(P.get('Priority')||0);
-    const mk=(kind,extra)=>{ if(hiddenByUser) return; items.push({kind,obj,P,world,tint,prio,instPrio,order:items.length,doc,...extra}); };
-    switch(obj.type){
-      case 'cGUIObjTexture': case 'cGUIObjPolygon': mk('quad'); break;
-      case 'cGUIObjTextureSet': mk('set'); break;
-      case 'cGUIObjChildAnimationRoot': {
-        const e=doc.ext(obj); if(!e||e.animationId<0||e.resourceId>=0) break;
-        const ca=doc.animById(e.animationId); if(!ca||stack.includes(ca.id)) break;
-        const seqs=doc.seqsOf(ca); const wanted=P.has('ChildSequenceId')?P.get('ChildSequenceId'):seqs[0]?.id;
-        let sl=seqs.findIndex(s=>s.id===wanted); if(sl<0) sl=0;
-        const ct=doc.childTime(obj,seqLocal,t,P);
-        stack.push(ca.id); this.collectAnim(doc,ca,sl,ct,world,tint,ctx,items,stack,instPrio,depth+1); stack.pop();
-      } break;
-      case 'cGUIObjRoot': case 'cGUIObjNull': case 'cGUIObjHitRect': case 'cGUIObjColorAdjust': break;
-      default: if(P.has('FontSize')) mk('text'); break;
-    }
-    let c=obj.child, guard=0;
-    while(c>=0&&c<G.objects.length&&guard++<=G.objects.length){ this.visit(doc,G.objects[c],anim,seqLocal,t,world,tint,ctx,items,stack,instPrio,depth+1); c=G.objects[c].next; }
-  }
-  render(ctx2d,doc,target,t,view,opts){
-    const G=doc.G, vs={w:G.header.viewW,h:G.header.viewH};
-    const C={states:[],bounds:null,missing:new Map(),boxes:[]}; const items=[];
-    if(target.mode==='scene'){
-      const walk=(i,parentW)=>{
-        const P=doc.instParams(i); if(P.has('Visible')&&!P.get('Visible')) return;
-        let w=parentW===null?(()=>{const [ax,ay]=ALIGN_ANCHOR(P.get('Alignment')||0,vs.w,vs.h);return {...ident(),tx:ax,ty:ay};})():parentW;
-        w=composeTransform(P,w);
-        const tg=doc.instAnimTarget(i);
-        if(tg&&tg.anim) this.collectAnim(doc,tg.anim,tg.seqLocal,t,w,[1,1,1,1],C,items,[tg.anim.id],P.get('Priority')||0,0);
-        let c=G.instances[i].child,g=0; while(c>=0&&c<G.instances.length&&g++<=G.instances.length){walk(c,w);c=G.instances[c].next;}
-      };
-      for(const r of doc.roots) walk(r,null);
-    } else {
-      let w; if(target.placement==='instance'&&target.inst>=0) w=doc.instWorld(target.inst,vs); else w={...ident(),tx:vs.w/2,ty:vs.h/2};
-      const P=target.inst>=0&&target.placement==='instance'?doc.instParams(target.inst):new Map();
-      this.collectAnim(doc,target.anim,target.seqLocal,t,w,[1,1,1,1],C,items,[target.anim.id],P.get('Priority')||0,0);
-    }
-    items.sort((a,b)=>a.instPrio-b.instPrio||a.prio-b.prio||a.order-b.order);
-    for(const it of items) this.drawItem(ctx2d,doc,it,view,opts,C);
-    return C;
-  }
-  setM(ctx,view,m){ctx.setTransform(view.k*m.xx,view.k*m.xy,view.k*m.yx,view.k*m.yy,view.k*m.tx+view.ox,view.k*m.ty+view.oy);}
-  grow(C,m,x0,y0,x1,y1,it,cb=true){
-    const pts=[apply(m,x0,y0),apply(m,x1,y0),apply(m,x1,y1),apply(m,x0,y1)];
-    if(cb) for(const [x,y] of pts){ if(!C.bounds) C.bounds=[x,y,x,y]; else {C.bounds[0]=Math.min(C.bounds[0],x);C.bounds[1]=Math.min(C.bounds[1],y);C.bounds[2]=Math.max(C.bounds[2],x);C.bounds[3]=Math.max(C.bounds[3],y);} }
-    C.boxes.push({obj:it.obj,pts});
-  }
-  blendOp(b){return (b===3||b===5)?'lighter':b===4?'multiply':'source-over';}
-  drawSprite(ctx,img,tex,srcRect,dst,col,it,view,smooth){
-    const fx=img.width/(tex.width||img.width), fy=img.height/(tex.height||img.height);
-    let [u0,v0,u1,v1]=srcRect; const flipX=u1<u0, flipY=v1<v0;
-    let sx=Math.min(u0,u1)*fx, sy=Math.min(v0,v1)*fy, sw=Math.abs(u1-u0)*fx, sh=Math.abs(v1-v0)*fy;
-    sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(sw,img.width-sx); sh=Math.min(sh,img.height-sy);
-    if(sw<=0||sh<=0) return;
-    const dw=dst[2]-dst[0], dh=dst[3]-dst[1]; if(!dw||!dh) return;
-    let src=img,ssx=sx,ssy=sy,ssw=sw,ssh=sh;
-    const [r,g,b]=[Math.round(col[0]),Math.round(col[1]),Math.round(col[2])];
-    if(r<255||g<255||b<255){src=this.tinted(img,sx,sy,sw,sh,r,g,b);ssx=0;ssy=0;ssw=src.width;ssh=src.height;}
-    ctx.save();
-    ctx.translate(dst[0]+dw/2,dst[1]+dh/2); ctx.scale(flipX?-1:1,flipY?-1:1);
-    ctx.drawImage(src,ssx,ssy,ssw,ssh,-dw/2,-dh/2,dw,dh);
-    ctx.restore();
-  }
-  drawGradientQuad(ctx,world,view,P,cr,sz,rgb,smooth,paint){
-    const s=Math.max(0.25,Math.min(4,view.k*Math.hypot(world.xx,world.xy)||1));
-    const tw=Math.max(1,Math.ceil(sz[0]*s)), th=Math.max(1,Math.ceil(sz[1]*s));
-    const tc=this.makeCanvas(tw,th), tg=tc.getContext('2d'); tg.imageSmoothingEnabled=smooth; tg.imageSmoothingQuality='high';
-    paint(tg,[0,0,tw,th],rgb);
-    const W=[255,255,255,255], rgbs=c=>`rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`, rgba=c=>`rgba(255,255,255,${Math.max(0,Math.min(1,c[3]/255))})`;
-    const edges=[];
-    if(P.has('VertexColorLeft')||P.has('VertexColorRight')) edges.push([P.get('VertexColorLeft')||W,P.get('VertexColorRight')||W,0,0,tw,0]);
-    if(P.has('VertexColorUp')||P.has('VertexColorDown')) edges.push([P.get('VertexColorUp')||W,P.get('VertexColorDown')||W,0,0,0,th]);
-    tg.globalCompositeOperation='multiply';
-    for(const [a,b,x0,y0,x1,y1] of edges){const g=tg.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,rgbs(a)); g.addColorStop(1,rgbs(b)); tg.fillStyle=g; tg.fillRect(0,0,tw,th);}
-    tg.globalCompositeOperation='destination-in'; paint(tg,[0,0,tw,th],[255,255,255]);
-    for(const [a,b,x0,y0,x1,y1] of edges){const g=tg.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,rgba(a)); g.addColorStop(1,rgba(b)); tg.fillStyle=g; tg.fillRect(0,0,tw,th);}
-    ctx.drawImage(tc,0,0,tw,th,cr[0],cr[1],sz[0],sz[1]);
-  }
-  drawItem(ctx,doc,it,view,opts,C){
-    const {P,world,obj}=it, G=doc.G;
-    const col=P.get('VertexColor')||P.get('Color')||[255,255,255,255];
-    const tint=it.tint||[1,1,1,1];
-    const alpha=Math.max(0,Math.min(1,(col[3]/255)*tint[3]));
-    const cb=alpha>0.003;
-    const rgb=[col[0]*tint[0],col[1]*tint[1],col[2]*tint[2]];
-    const blend=P.has('BlendState')?P.get('BlendState'):1;
-    const smooth=opts.pixelated?false:!((P.get('SamplerState')||0)>=2);
-    ctx.save(); this.setM(ctx,view,world);
-    ctx.globalAlpha=alpha; ctx.globalCompositeOperation=this.blendOp(blend); ctx.imageSmoothingEnabled=smooth; ctx.imageSmoothingQuality='high';
-    const missing=(tex)=>{ C.missing.set(tex.id,tex); };
-    const placeholder=(r)=>{
-      ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
-      ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
-      ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=1/(view.k*Math.hypot(world.xx,world.xy)||1);
-      ctx.setLineDash([4/view.k,3/view.k]); ctx.strokeRect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
-    };
-    if(it.kind==='quad'){
-      const isTex=obj.type==='cGUIObjTexture';
-      const tex=isTex?G.textures.find(x=>x.id===P.get('Texture')):null;
-      const img=tex?this.resolveTexture(doc,tex):null;
-      let rect=P.get('mTextureRect'); let size=P.get('Size');
-      const tw=tex?tex.width:1, th=tex?tex.height:1;
-      if(!rect) rect=[0,0,tw,th];
-      const sz=size?[size[0],size[1]]:[Math.abs(rect[2]-rect[0]),Math.abs(rect[3]-rect[1])];
-      if(sz[0]&&sz[1]&&(!isTex||tex)){
-        const cr=controlRect(P.get('ControlPoint')||0,sz[0],sz[1]);
-        this.grow(C,world,cr[0],cr[1],cr[2],cr[3],it,cb);
-        const tiling=isTex?(P.get('Tiling')||0):0;
-        const grad=GRAD_KEYS.some(k=>P.has(k))&&!tiling;
-        if(isTex&&!img){ missing(tex); placeholder(cr); }
-        else if(grad){
-          const paint=isTex?(g,d,c)=>this.drawSprite(g,img,tex,rect,d,c,it,view,smooth):(g,d,c)=>{g.fillStyle=`rgb(${c.map(Math.round)})`;g.fillRect(d[0],d[1],d[2]-d[0],d[3]-d[1]);};
-          this.drawGradientQuad(ctx,world,view,P,cr,sz,rgb,smooth,paint);
-        }
-        else if(isTex){
-          if(tiling){
-            const tw2=Math.max(Math.abs(rect[2]-rect[0]),1),th2=Math.max(Math.abs(rect[3]-rect[1]),1);
-            const nx=Math.min(Math.ceil(sz[0]/tw2),200),ny=Math.min(Math.ceil(sz[1]/th2),200);
-            ctx.beginPath();ctx.rect(cr[0],cr[1],sz[0],sz[1]);ctx.clip();
-            for(let y=0;y<ny;y++)for(let x=0;x<nx;x++) this.drawSprite(ctx,img,tex,rect,[cr[0]+x*tw2,cr[1]+y*th2,cr[0]+(x+1)*tw2,cr[1]+(y+1)*th2],rgb,it,view,smooth);
-          } else this.drawSprite(ctx,img,tex,rect,cr,rgb,it,view,smooth);
-        } else { ctx.fillStyle=`rgb(${rgb.map(Math.round)})`; ctx.fillRect(cr[0],cr[1],sz[0],sz[1]); }
-      }
-    } else if(it.kind==='set'){
-      const tex=G.textures.find(x=>x.id===P.get('Texture')); const e=doc.ext(obj);
-      if(tex&&e&&G.vertices){
-        const img=this.resolveTexture(doc,tex); const V=G.vertices; const S=6;
-        const quads=[]; let ux0=1e9,uy0=1e9,ux1=-1e9,uy1=-1e9;
-        for(let q=0;q<e.count;q++){
-          const b=(e.vertexIndex+q*6)*S; if(b+3*S+5>=V.length) break;
-          const lt=[V[b],V[b+1],V[b+4],V[b+5]], rb=[V[b+3*S],V[b+3*S+1],V[b+3*S+4],V[b+3*S+5]];
-          const dst=[lt[0],lt[1],rb[0],rb[1]];
-          ux0=Math.min(ux0,dst[0],dst[2]);uy0=Math.min(uy0,dst[1],dst[3]);ux1=Math.max(ux1,dst[0],dst[2]);uy1=Math.max(uy1,dst[1],dst[3]);
-          const ins=smooth?0.5:0; const du=rb[2]>=lt[2]?1:-1, dv=rb[3]>=lt[3]?1:-1;
-          quads.push({dst,src:[lt[2]-du*ins,lt[3]-dv*ins,rb[2]+du*ins,rb[3]+dv*ins]});
-        }
-        if(quads.length){
-          this.grow(C,world,ux0,uy0,ux1,uy1,it,cb);
-          if(!img){ missing(tex); for(const q of quads) placeholder(q.dst); }
-          else {
-            const key=doc.name+'|'+obj.index+'|'+img.__id+'|'+smooth;
-            let bk=this._bake.get(key);
-            if(!bk){
-              const sc=Math.max(1,img.width/(tex.width||img.width));
-              const ox=Math.floor(ux0), oy=Math.floor(uy0), bw=Math.max(1,Math.ceil((ux1-ox)*sc)), bh=Math.max(1,Math.ceil((uy1-oy)*sc));
-              const cv=this.makeCanvas(bw,bh), bc=cv.getContext('2d'); bc.imageSmoothingEnabled=smooth; bc.imageSmoothingQuality='high';
-              for(const q of quads){
-                bc.save(); bc.translate(-ox*sc,-oy*sc); bc.scale(sc,sc);
-                this.drawSprite(bc,img,tex,q.src,q.dst,[255,255,255],it,view,smooth); bc.restore();
-              }
-              cv.__id=++this._imgId; bk={cv,ox,oy,sc,bw,bh}; if(this._bake.size>300) this._bake.clear(); this._bake.set(key,bk);
-            }
-            let srcc=bk.cv; const [r,g,b]=rgb.map(Math.round);
-            if(r<255||g<255||b<255) srcc=this.tinted(bk.cv,0,0,bk.bw,bk.bh,r,g,b);
-            ctx.drawImage(srcc,0,0,bk.bw,bk.bh,bk.ox,bk.oy,bk.bw/bk.sc,bk.bh/bk.sc);
-          }
-        }
-      }
-    } else if(it.kind==='text'){
-      const size=P.get('Size')||[200,40], fs=(P.get('FontSize')||[24])[0];
-      const cr=controlRect(P.get('ControlPoint')||0,size[0],size[1]);
-      this.grow(C,world,cr[0],cr[1],cr[2],cr[3],it,cb&&opts.text!==false);
-      if(opts.text!==false){
-        ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
-        ctx.fillStyle='rgba(90,160,255,0.10)'; ctx.fillRect(cr[0],cr[1],size[0],size[1]);
-        ctx.strokeStyle='rgba(120,185,255,0.55)'; ctx.lineWidth=1/view.k; ctx.setLineDash([5/view.k,4/view.k]); ctx.strokeRect(cr[0],cr[1],size[0],size[1]); ctx.setLineDash([]);
-        const ha=P.get('LetterHAlign')||0;
-        ctx.font=`${fs}px "Noto Sans","Segoe UI",system-ui,sans-serif`; ctx.textBaseline='middle';
-        ctx.textAlign=ha===1?'center':ha===2?'right':'left';
-        const tx=ha===1?cr[0]+size[0]/2:ha===2?cr[2]:cr[0];
-        ctx.fillStyle=`rgba(${rgb.map(Math.round)},${alpha})`; ctx.shadowColor='rgba(0,0,0,0.6)'; ctx.shadowBlur=2/view.k;
-        ctx.save(); ctx.beginPath(); ctx.rect(cr[0],cr[1],size[0],size[1]); ctx.clip();
-        ctx.fillText('Sample text',tx,cr[1]+size[1]/2); ctx.restore();
-      }
-    }
-    ctx.restore();
-  }
-}
-
-// ---- RE Engine GUI ("GUIR", e.g. version 620035) ----
-// File = header + container table (reusable panels/windows) + per-container element lists + per-container state clips (CLIP v62)
-// + a variable table (defaults + bindings "variable -> /path/to/element . property") which is how the game drives window size,
-// tag position, transparency and the PlayState of sub-panels. Elements reference other containers by GUID; instantiating that
-// reference tree gives the on-screen hierarchy.
-const isGuiR=ab=>ab.byteLength>0x60&&new DataView(ab).getUint32(4,true)===0x52495547;
-const RE_VEC={x:0,y:1,z:2,w:3,r:0,g:1,b:2,a:3};
-function parseGuiR(ab){
-  const dv=new DataView(ab),u8=new Uint8Array(ab),N=ab.byteLength;
-  const U32=o=>dv.getUint32(o,true),U16=o=>dv.getUint16(o,true),F32=o=>dv.getFloat32(o,true),F64=o=>dv.getFloat64(o,true);
-  const U64=o=>U32(o)+U32(o+4)*4294967296;
-  const ok=(o,n=1)=>o>0&&o+n<=N;
-  const wstr=o=>{if(!ok(o,2))return '';let e=o;while(e+1<N&&(u8[e]||u8[e+1]))e+=2;return new TextDecoder('utf-16le').decode(u8.subarray(o,e));};
-  const astr=o=>{if(!ok(o))return '';let e=o;while(e<N&&u8[e])e++;return new TextDecoder().decode(u8.subarray(o,e));};
-  const guid=o=>{let s='';for(let i=0;i<16;i++)s+=u8[o+i].toString(16).padStart(2,'0');return s;};
-  const val=(t,off)=>{
-    const v=U64(off);
-    switch(t){
-      case 1: return U32(off)!==0;
-      case 5: case 6: case 7: return U32(off);
-      case 10: return F64(off);
-      case 13: case 32: return wstr(v);
-      case 14: return astr(v);
-      case 21: case 31: return ok(v,8)?[F32(v),F32(v+4)]:null;
-      case 22: case 27: return ok(v,12)?[F32(v),F32(v+4),F32(v+8)]:null;
-      case 28: case 43: return ok(v,16)?[F32(v),F32(v+4),F32(v+8),F32(v+12)]:null;
-      case 24: return ok(v,4)?[u8[v],u8[v+1],u8[v+2],u8[v+3]]:null;
-      case 34: return ok(v,16)?guid(v):undefined;
-      default: return undefined;
-    }
-  };
-  const parseEl=p=>{
-    const ap=U64(p+0x40),n=ok(ap,8)?U64(ap):0,attrs=new Map();
-    for(let i=0;i<n&&i<4096;i++){const a=ap+8+i*32; if(!ok(a,32)) break; attrs.set(astr(U64(a+8)),{t:U32(a),off:a+16});}
-    return {off:p,id:guid(p),ref:guid(p+16),name:wstr(U64(p+0x30)),type:astr(U64(p+0x38)),attrs,ex1:U64(p+0x60),_v:new Map()};
-  };
-  const parseClip=b=>{
-    if(!ok(b,0x70)||U32(b)!==0x50494c43) return null;
-    const fr=F32(b+8),nN=U32(b+12),nP=U32(b+16),nK=U32(b+20);
-    const nodeO=U64(b+0x18),propO=U64(b+0x20),keyO=U64(b+0x28),ascO=U64(b+0x50),uniO=U64(b+0x58);
-    if(nN>4096||nP>65536||nK>262144||!ok(b+keyO,nK*32)) return null;
-    const props=[];
-    for(let i=0;i<nP;i++){
-      const o=b+propO+i*56,no=U32(o+0x10),nm=astr(b+ascO+no);
-      props.push({t:u8[o+0x2d],name:nm,start:U32(o+0x20),cnt:U16(o+0x28)});
-    }
-    const frames=new Set(); let maxF=0;
-    const leaf=p=>{
-      const t=p.t; if(!(t===1||t===10||t===13||t===3||t===5||t===6||t===7)) return null; const ks=[];
-      for(let k=0;k<p.cnt&&p.start+k<nK;k++){
-        const ko=b+keyO+(p.start+k)*32,f=F32(ko);
-        frames.add(f); if(f>maxF) maxF=f;
-        ks.push({f,v:t===1?U32(ko+16)!==0:t===10?F64(ko+16):t===13?wstr(b+uniO+U32(ko+16)*2):U32(ko+16)});
-      }
-      ks.sort((a,c)=>a.f-c.f); return {t,ks};
-    };
-    const nodes=[];
-    for(let i=0;i<nN;i++){
-      const o=b+nodeO+i*40,np=U16(o+2),ps=U32(o+0x20),tracks=new Map();
-      for(let j=0;j<np;j++){
-        const p=props[ps+j]; if(!p) continue;
-        // FIX: string (type 13) tracks keep their keys directly (start = key index), not in a child property
-        if(p.t===1||p.t===10||p.t===13){const l=leaf(p); if(l) tracks.set(p.name,l);}
-        else {
-          const comps=new Map();
-          for(let c=0;c<p.cnt;c++){
-            const cp=props[p.start+c];
-            if(cp&&RE_VEC[cp.name]!==undefined){const l=leaf(cp); if(l) comps.set(cp.name,l);}
-          }
-          if(comps.size) tracks.set(p.name,{vec:comps});
-        }
-      }
-      nodes.push({name:wstr(b+uniO+U32(o+0x10)*2),tracks});
-    }
-    return {nodes,len:Math.ceil(Math.max(isFinite(fr)&&fr>0?fr:0,maxF)),frames:[...frames].sort((a,c)=>a-c)};
-  };
-  const nc=U64(0x40),containers=[],byGuid=new Map();
-  if(nc>65536) throw new Error('Corrupt GUIR container table');
-  for(let i=0;i<nc;i++){
-    const c=U64(0x48+i*8); if(!ok(c,0x30)) continue;
-    const A=U64(c+0x20),B=U64(c+0x28),cnt=ok(A,8)?U64(A):0,els=[];
-    for(let k=0;k<cnt&&k<4096;k++){const ep=U64(A+8+k*8); if(ok(ep,0x48)) els.push(parseEl(ep));}
-    const states=[],ns=ok(B,8)?U32(B+4):0;
-    for(let k=0;k<ns&&k<64;k++){const sp=U64(B+8+k*8); if(ok(sp,0x28)) states.push({name:wstr(U64(sp+0x18)),clip:parseClip(sp+0x28)});}
-    const C={index:i,guid:guid(c),name:wstr(U64(c+0x10)),type:astr(U64(c+0x18)),els,states};
-    containers.push(C); byGuid.set(C.guid,C);
-  }
-  const viewOff=U64(0x38),view=ok(viewOff,0x48)?parseEl(viewOff):null;
-  const sz=view&&view.attrs.has('ScreenSize')?val(view.attrs.get('ScreenSize').t,view.attrs.get('ScreenSize').off):null;
-  const fps=view&&view.attrs.has('BaseFps')?val(10,view.attrs.get('BaseFps').off):30;
-  const defs=new Map(),binds=[];
-  try{
-    const T=U64(0x18);
-    if(ok(T,16)){
-      const D=U64(T),Bd=U64(T+8),nd=ok(D,8)?U64(D):0,nb=ok(Bd,8)?U64(Bd):0;
-      const defVal=(tc,vp)=>{
-        switch(tc){
-          case 26: return ok(vp,8)?[F32(vp),F32(vp+4)]:[0,0];
-          case 27: return ok(vp,12)?[F32(vp),F32(vp+4),F32(vp+8)]:[0,0,0];
-          case 28: return ok(vp,16)?[F32(vp),F32(vp+4),F32(vp+8),F32(vp+12)]:[1,1,1,1];
-          case 24: return ok(vp,4)?[u8[vp],u8[vp+1],u8[vp+2],u8[vp+3]]:[255,255,255,255];
-          case 13: return ok(vp,2)?wstr(vp):'';
-          case 1: case 9: return false;
-          default: return undefined;
-        }
-      };
-      if(nd<=4096) for(let i=0;i<nd;i++){
-        const r=D+8+i*0x38; if(!ok(r,0x38)) break;
-        const g=guid(r),tc=U64(r+40)&0xff; defs.set(g,{guid:g,name:wstr(U64(r+16)),tc,dv:defVal(tc,U64(r+48))});
-      }
-      if(nb<=4096) for(let i=0;i<nb;i++){
-        const r=Bd+8+i*0x30; if(!ok(r,0x30)) break;
-        binds.push({guid:guid(r),path:wstr(U64(r+16)),cls:astr(U64(r+32)),prop:astr(U64(r+40))});
-      }
-    }
-  }catch(e){}
-  return {version:U32(0),viewW:sz?sz[0]:1920,viewH:sz?sz[1]:1080,baseFps:fps>0?fps:30,containers,byGuid,val,U32,F32,N,defs,binds};
-}
-const reTrack=(tr,f)=>{
-  const k=tr.ks; if(!k.length) return undefined; if(f<=k[0].f||k.length===1) return k[0].v;
-  const L=k[k.length-1]; if(f>=L.f) return L.v; let i=0; while(i+1<k.length&&k[i+1].f<=f) i++;
-  const a=k[i],b=k[i+1]; if(typeof a.v!=='number') return a.v; return a.v+(b.v-a.v)*((f-a.f)/((b.f-a.f)||1));
-};
-const reCtrl=(name,w,h)=>{
-  const m=/^(Left|Center|Right)(Top|Center|Bottom)/.exec(name||'')||[0,'Left','Top'];
-  const x=m[1]==='Center'?-w/2:m[1]==='Right'?-w:0, y=m[2]==='Center'?-h/2:m[2]==='Bottom'?-h:0;
-  return [x,y,x+w,y+h];
-};
-const RE_DRAWN={'via.gui.Rect':1,'via.gui.Text':1,'via.gui.Texture':1,'via.gui.Scale9Grid':1,'via.gui.TextureSet':1};
-const cloneV=v=>Array.isArray(v)?v.slice():v;
-class ReDoc{
-  constructor(name,ab){
-    this.name=name; this.re=true; this.hidden=new Set(); this._n=0; this._trees=new Map(); this.stateMap=new Map();
-    const P=parseGuiR(ab); this.P=P; this.baseFps=P.baseFps;
-    this.G={header:{viewW:P.viewW,viewH:P.viewH,compact:false,version:P.version},instances:[],textures:[],
-      animations:P.containers.map(c=>({index:c.index,id:c.index,name:c.name,cont:c}))};
-    const s=new Set(); P.containers.forEach(c=>c.states.forEach(x=>s.add(x.name))); this.stateNames=[...s];
-    this.playDefault=new Map(); this.playVars=[]; this.bindList=[];
-    for(const b of P.binds){
-      const d=P.defs.get(b.guid);
-      if(b.prop==='PlayState'){ if(d&&typeof d.dv==='string') this.playDefault.set(b.path,d.dv); this.playVars.push({path:b.path,name:d?d.name:b.path}); }
-      else this.bindList.push(b);
-    }
-  }
-  texList(){
-    if(this._tl) return this._tl; const m=new Map();
-    for(const c of this.P.containers) for(const e of c.els){const u=this.val(e,'UVSequence'); if(u&&!m.has(u)) m.set(u,{path:u});}
-    return this._tl=[...m.values()];
-  }
-  uvs(path){return R.uvs.get(uvKey(path))||null;}
-  image(path){
-    const k=R.manual.get(this.name+'#'+path); let i=k&&R.images.get(k); if(i) return i;
-    const u=this.uvs(path); return (u&&R.images.get(baseName(u.tex)))||R.images.get(baseName(path))||null;
-  }
-  pattern(el){const v=this.val(el,'UVPatternNo'); return typeof v==='number'?v:0;}
-  s9(el){
-    if(el._s9!==undefined) return el._s9; const P=this.P,e=el.ex1; let r=null;
-    if(e&&e+0x58<=P.N){const m=[0,4,8,12].map(o=>P.F32(e+o)); if(m.every(Number.isFinite)) r={m,cells:[...Array(9)].map((_,i)=>P.U32(e+0x10+i*8+4))};}
-    return el._s9=r;
-  }
-  ts(el){
-    if(el._ts) return el._ts; const P=this.P,e=el.ex1,out=[];
-    if(e&&e+4<=P.N){const n=Math.min(P.U32(e),256); for(let k=0;k<n&&e+4+k*24+24<=P.N;k++){const o=e+4+k*24; out.push({pat:P.U32(o+4),r:[P.F32(o+8),P.F32(o+12),P.F32(o+16),P.F32(o+20)]});}}
-    return el._ts=out;
-  }
-  seqsOf(a){return a.cont.states.map((s,i)=>({id:i,name:s.name,frameCount:s.clip?s.clip.len:0}));}
-  instancesPlaying(){return [];}
-  seqLength(a,sl){const s=a.cont.states[sl]; return s&&s.clip?s.clip.len:0;}
-  keyFrames(a,sl){const s=a.cont.states[sl]; return s&&s.clip?s.clip.frames:[];}
-  scan(tg){const X=this.mkX(null,tg,0,null,null); this.run(X,true); return X.C;}
-  lenOf(tg){return this.scan(tg).len;}
-  keysOf(tg){return this.scan(tg).frames;}
-  val(el,name){
-    let v=el._v.get(name); if(v!==undefined||el._v.has(name)) return v;
-    const a=el.attrs.get(name); v=a?this.P.val(a.t,a.off):undefined; el._v.set(name,v); return v;
-  }
-  mk(el,depth,path){
-    const cont=el.ref&&this.P.byGuid.get(el.ref)||null;
-    const n={index:this._n++,el,name:el.name,type:el.type,cont,depth,path:path+'/'+el.name,children:[]};
-    if(cont&&depth<24) n.children=cont.els.map(e=>this.mk(e,depth+1,n.path));
-    return n;
-  }
-  tree(ci){
-    let t=this._trees.get(ci); if(t) return t; const c=this.P.containers[ci];
-    const base=ci===0?'':(this.basePaths().get(ci)||'');
-    t={index:this._n++,el:null,name:c.name,type:c.type,cont:c,depth:0,path:base,children:[]};
-    this._trees.set(ci,t); t.children=c.els.map(e=>this.mk(e,1,base)); return t;
-  }
-  basePaths(){
-    if(this._bp) return this._bp; const m=new Map(); this._bp=m;
-    const walk=n=>{ if(n.cont&&!m.has(n.cont.index)) m.set(n.cont.index,n.path); n.children.forEach(walk); };
-    walk(this.tree(0)); return m;
-  }
-  stateControls(){
-    const pc=new Map(),walk=n=>{ if(n.cont) pc.set(n.path,n.cont); n.children.forEach(walk); }; walk(this.tree(0));
-    return this.playVars.map(v=>{const c=pc.get(v.path); return c?{path:v.path,label:v.name.replace(/_PlayState$/,''),states:c.states.map(s=>s.name),def:this.playDefault.get(v.path)||'',value:this.stateMap.get(v.path)||''}:null;}).filter(Boolean);
-  }
-  layerList(tg){
-    const out=[],walk=(n,d)=>{out.push({o:{index:n.index,name:n.name,type:'cGUIObj'+(n.type.split('.').pop()||'')},d}); n.children.forEach(c=>walk(c,d+1));};
-    walk(this.tree(tg.mode==='scene'?0:tg.anim.index),0); return out;
-  }
-  mkX(ctx,tg,t,view,opts){
-    return {ctx,tg,t,view,opts,pass:0,C:{states:[],bounds:null,missing:new Map(),boxes:[],len:0,frames:new Set()},
-      rs:tg.mode==='scene'?null:((this.seqsOf(tg.anim)[tg.seqLocal]||{}).name)};
-  }
-  run(X,dry){
-    const root=this.tree(X.tg.mode==='scene'?0:X.tg.anim.index);
-    this._vars=new Map(); this.P.defs.forEach((d,g)=>this._vars.set(g,cloneV(d.dv)));
-    X.pass=0; this.visit(X,root,ident(),[1,1,1,1],null,true);
-    this._ov=new Map();
-    for(const b of this.bindList){
-      const v=this._vars.get(b.guid); if(v===undefined) continue;
-      let m=this._ov.get(b.path); if(!m){m=new Map();this._ov.set(b.path,m);} m.set(b.prop,v);
-    }
-    if(dry) return;
-    X.pass=1; this.visit(X,root,ident(),[1,1,1,1],null,true);
-  }
-  render(ctx,tg,t,view,opts){const X=this.mkX(ctx,tg,t,view,opts); this.run(X,false); return X.C;}
-  clipOf(c,state){const s=c&&c.states.find(x=>x.name===state); return s&&s.clip;}
-  stateFor(n,pclip,X,isRoot){
-    const c=n.cont; if(!c||!c.states.length) return null; const has=nm=>!!nm&&c.states.some(s=>s.name===nm);
-    if(isRoot&&X.rs&&has(X.rs)) return X.rs;
-    const o=this.stateMap.get(n.path); if(has(o)) return o;
-    const pt=pclip&&pclip.get(n.name), trk=pt&&pt.tracks.get('PlayState');
-    if(trk&&trk.ks){const v=reTrack(trk,X.t); if(has(v)) return v;}
-    if(X.tg.mode==='scene'&&has(X.tg.state)) return X.tg.state;
-    const dv=this.playDefault.get(n.path); if(has(dv)) return dv;
-    const sp=n.el?this.val(n.el,'StatePattern'):0; if(typeof sp==='number'&&c.states[sp]) return c.states[sp].name;
-    return c.states[0].name;
-  }
-  setVar(g,srcs,t){
-    let v=this._vars.get(g);
-    for(const s of srcs) for(const [name,tr] of s.tracks){
-      if(!/ValueInternal$/.test(name)) continue;
-      if(tr.vec){ v=Array.isArray(v)?v.slice():[]; for(const [cn,l] of tr.vec){const x=reTrack(l,t); if(typeof x==='number') v[RE_VEC[cn]]=x;} }
-      else if(tr.ks){const x=reTrack(tr,t); if(x!==undefined) v=x;}
-    }
-    this._vars.set(g,v);
-  }
-  visit(X,n,pw,pt,pclip,isRoot){
-    const el=n.el,st=this.stateFor(n,pclip,X,isRoot),own=st?this.clipOf(n.cont,st):null;
-    const rootN=own&&(own.nodes.find(x=>x.name===n.cont.name)||own.nodes[0]);
-    const mine=pclip&&pclip.get(n.name), srcs=[rootN,mine].filter(Boolean);
-    const ov=this._ov&&this._ov.get(n.path);
-    if(own&&X.pass===0){ if(own.len>X.C.len) X.C.len=own.len; own.frames.forEach(f=>X.C.frames.add(f)); }
-    const vec=(name,def)=>{
-      let v=el?this.val(el,name):undefined, a=Array.isArray(v)?v.slice():undefined;
-      for(const s of srcs){const tr=s.tracks.get(name); if(!tr||!tr.vec) continue; a=a||def.slice();
-        for(const [cn,l] of tr.vec){const x=reTrack(l,X.t); if(typeof x==='number') a[RE_VEC[cn]]=x;}}
-      const o=ov&&ov.get(name); if(Array.isArray(o)){a=a||def.slice(); o.forEach((x,i)=>{if(typeof x==='number')a[i]=x;});}
-      return a||def;
-    };
-    let vis=el?this.val(el,'Visible'):undefined; if(vis===undefined) vis=true;
-    for(const s of srcs){const tr=s.tracks.get('Visible'); if(tr&&tr.ks){const x=reTrack(tr,X.t); if(typeof x==='boolean') vis=x;}}
-    if(ov&&ov.has('Visible')) vis=!!ov.get('Visible');
-    if(X.pass===0&&el&&n.type==='via.gui.ParamSetter'){const g=this.val(el,'ParameterVariableId'); if(g&&this._vars.has(g)) this.setVar(g,srcs,X.t);}
-    if(X.pass===1){X.C.states.push({obj:n,visible:!!vis}); if(!vis) return;}
-    const pos=vec('Position',[0,0,0]),rot=vec('Rotation',[0,0,0]),scl=vec('Scale',[1,1,1]),cs=vec('ColorScale',[1,1,1,1]);
-    const sx=scl[0],sy=scl.length>1?scl[1]:sx,c=Math.cos(rot[2]*DEG),s=Math.sin(rot[2]*DEG);
-    const world=concat({xx:c*sx,xy:s*sx,yx:-s*sy,yy:c*sy,tx:pos[0],ty:pos[1]},pw);
-    const tint=pt.map((v,i)=>v*(cs[i]===undefined?1:cs[i]));
-    if(X.pass===1&&el&&RE_DRAWN[n.type]&&!this.hidden.has(n.index)) this.draw(X,n,world,tint,vec,ov);
-    const cm=own?new Map(own.nodes.filter(x=>x!==rootN).map(x=>[x.name,x])):null;
-    for(const ch of n.children) this.visit(X,ch,world,tint,cm,false);
-  }
-  spr(ctx,img,q,x,y,w,h,rgb,fill){
-    if(!w||!h) return;
-    let sx=0,sy=0,sw=img.width,sh=img.height,fl=0,fx=1,fy=1;
-    if(q){sx=Math.min(q[0],q[2])*img.width; sy=Math.min(q[1],q[3])*img.height; sw=Math.abs(q[2]-q[0])*img.width; sh=Math.abs(q[3]-q[1])*img.height; fl=(q[4]|0)&7; fx=q[2]<q[0]?-1:1; fy=q[3]<q[1]?-1:1;}
-    sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(sw,img.width-sx); sh=Math.min(sh,img.height-sy); if(sw<=0||sh<=0) return;
-    let src=img,a=sx,b=sy,c=sw,d=sh;
-    if(fill){src=R.filled(img,sx,sy,sw,sh,rgb[0],rgb[1],rgb[2]);a=0;b=0;c=src.width;d=src.height;}
-    else if(rgb[0]<255||rgb[1]<255||rgb[2]<255){src=R.tinted(img,sx,sy,sw,sh,rgb[0],rgb[1],rgb[2]);a=0;b=0;c=src.width;d=src.height;}
-    ctx.save(); ctx.translate(x+w/2,y+h/2); let dw=w,dh=h;
-    if(fl&1){const m={1:[0,1,1,0],3:[0,1,-1,0],5:[0,-1,1,0],7:[0,-1,-1,0]}[fl]; ctx.transform(m[0],m[1],m[2],m[3],0,0); dw=h; dh=w;}
-    else if(fl===2) ctx.scale(-1,-1); else if(fl===4) ctx.scale(-1,1); else if(fl===6) ctx.scale(1,-1);
-    if(fx<0||fy<0) ctx.scale(fx,fy);
-    ctx.drawImage(src,a,b,c,d,-dw/2,-dh/2,dw,dh); ctx.restore();
-  }
-  draw(X,n,world,tint,vec,ov){
-    const ctx=X.ctx,view=X.view,opts=X.opts,C=X.C,el=n.el,ty=n.type;
-    const get=name=>ov&&ov.has(name)?ov.get(name):this.val(el,name);
-    const col=vec('Color',[255,255,255,255]);
-    const alpha=Math.max(0,Math.min(1,(col[3]/255)*tint[3])),cb=alpha>0.003;
-    const rgb=[col[0]*tint[0],col[1]*tint[1],col[2]*tint[2]].map(v=>Math.max(0,Math.min(255,Math.round(v))));
-    const grow=(r,inB)=>{
-      const pts=[apply(world,r[0],r[1]),apply(world,r[2],r[1]),apply(world,r[2],r[3]),apply(world,r[0],r[3])];
-      if(inB) for(const [x,y] of pts){ if(!C.bounds) C.bounds=[x,y,x,y]; else {C.bounds[0]=Math.min(C.bounds[0],x);C.bounds[1]=Math.min(C.bounds[1],y);C.bounds[2]=Math.max(C.bounds[2],x);C.bounds[3]=Math.max(C.bounds[3],y);} }
-      C.boxes.push({obj:n,pts});
-    };
-    ctx.save(); ctx.setTransform(view.k*world.xx,view.k*world.xy,view.k*world.yx,view.k*world.yy,view.k*world.tx+view.ox,view.k*world.ty+view.oy);
-    const lw=1/(view.k*Math.hypot(world.xx,world.xy)||1);
-    const bt=String(get('BlendType')||'Alpha'); ctx.globalCompositeOperation=/Add/i.test(bt)?'lighter':/Mul/i.test(bt)?'multiply':'source-over';
-    if(ty==='via.gui.Rect'){
-      const sz=vec('Size',[0,0]),r=reCtrl(get('ControlPoint'),sz[0],sz[1]);
-      if(sz[0]&&sz[1]){grow(r,cb); ctx.globalAlpha=alpha; ctx.fillStyle='rgb('+rgb+')'; ctx.fillRect(r[0],r[1],sz[0],sz[1]);}
-    } else if(ty==='via.gui.Text'){
-      const msg=String(get('Message')||'').split(/\r?\n/),fsv=get('FontSize'),fs=Array.isArray(fsv)&&fsv[0]>0?fsv[0]:24;
-      const rs=get('RegionSize')||[0,0];
-      ctx.font=fs+'px "Noto Sans","Segoe UI",system-ui,sans-serif';
-      const w=rs[0]>0?rs[0]:Math.max(...msg.map(l=>ctx.measureText(l).width),fs),h=rs[1]>0?rs[1]:fs*1.25*msg.length;
-      const r=reCtrl(get('ControlPoint'),w,h); grow(r,cb&&opts.text!==false);
-      if(opts.text!==false){
-        ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; ctx.fillStyle='rgba(90,160,255,0.10)'; ctx.fillRect(r[0],r[1],w,h);
-        ctx.strokeStyle='rgba(120,185,255,0.55)'; ctx.lineWidth=lw; ctx.setLineDash([5*lw,4*lw]); ctx.strokeRect(r[0],r[1],w,h); ctx.setLineDash([]);
-        const la=get('LetterAlignment')||'',al=/Right/.test(la)?2:/Center/.test(la)?1:0;
-        ctx.textBaseline='top'; ctx.textAlign=al===1?'center':al===2?'right':'left';
-        ctx.fillStyle='rgba('+rgb+','+alpha+')'; ctx.shadowColor='rgba(0,0,0,0.6)'; ctx.shadowBlur=2*lw;
-        ctx.save(); ctx.beginPath(); ctx.rect(r[0],r[1],w,h); ctx.clip();
-        msg.forEach((l,i)=>ctx.fillText(l,al===1?r[0]+w/2:al===2?r[2]:r[0],r[1]+i*fs*1.25)); ctx.restore();
-      }
-    } else {
-      const parts=[]; let sz=vec('Size',[0,0]); if(!(sz[0]>0&&sz[1]>0)) sz=get('RegionSize')||[0,0];
-      if(ty==='via.gui.TextureSet'){ for(const e of this.ts(el)) parts.push({pat:e.pat,x:Math.min(e.r[0],e.r[2]),y:Math.min(e.r[1],e.r[3]),w:Math.abs(e.r[2]-e.r[0]),h:Math.abs(e.r[3]-e.r[1])}); }
-      else if(sz[0]>0&&sz[1]>0){
-        const r=reCtrl(get('ControlPoint'),sz[0],sz[1]), g=ty==='via.gui.Scale9Grid'?this.s9(el):null;
-        if(g){
-          const [L,T,Rm,B]=g.m, cw=[L,sz[0]-L-Rm,Rm], rh=[T,sz[1]-T-B,B]; let yy=r[1];
-          for(let ro=0;ro<3;ro++){ let xx=r[0]; for(let co=0;co<3;co++){const p=g.cells[ro*3+co]; if(cw[co]>0&&rh[ro]>0&&p>0) parts.push({pat:p,x:xx,y:yy,w:cw[co],h:rh[ro]}); xx+=cw[co];} yy+=rh[ro]; }
-        } else parts.push({pat:this.pattern(el),x:r[0],y:r[1],w:sz[0],h:sz[1]});
-      }
-      if(parts.length){
-        const uvPath=get('UVSequence')||'',img=this.image(uvPath),uv=this.uvs(uvPath),fill=(get('ColorType')||'')==='Fill';
-        const u=[Math.min(...parts.map(p=>p.x)),Math.min(...parts.map(p=>p.y)),Math.max(...parts.map(p=>p.x+p.w)),Math.max(...parts.map(p=>p.y+p.h))];
-        grow(u,cb&&(opts.text!==false||!!img));
-        if(img){ ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=!opts.pixelated; ctx.imageSmoothingQuality='high';
-          for(const p of parts) this.spr(ctx,img,uv?uv.rects[p.pat]:null,p.x,p.y,p.w,p.h,rgb,fill); }
-        else {
-          if(uvPath) C.missing.set(uvPath,{path:uvPath});
-          if(opts.text!==false){
-            ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=Math.max(0.35,alpha);
-            for(const p of parts.slice(0,40)){
-              ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(p.x,p.y,p.w,p.h);
-              ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=lw; ctx.setLineDash([4*lw,3*lw]); ctx.strokeRect(p.x,p.y,p.w,p.h); ctx.setLineDash([]);
-            }
-            ctx.fillStyle='rgba(255,150,180,0.95)'; ctx.font=Math.max(9,Math.min(14,(u[3]-u[1])*0.5))+'px system-ui,sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='center';
-            ctx.save(); ctx.beginPath(); ctx.rect(u[0],u[1],u[2]-u[0],u[3]-u[1]); ctx.clip(); ctx.fillText(n.name,(u[0]+u[2])/2,(u[1]+u[3])/2); ctx.restore();
-          }
-        }
-      }
-    }
-    ctx.restore();
-  }
-}
-Renderer.prototype.filled=function(img,sx,sy,sw,sh,r,g,b){
-  const key='F'+img.__id+'|'+sx+','+sy+','+sw+','+sh+'|'+r+','+g+','+b; let c=this._tint.get(key); if(c) return c;
-  const w=Math.max(1,Math.ceil(sw)),h=Math.max(1,Math.ceil(sh)); c=this.makeCanvas(w,h); const x=c.getContext('2d');
-  x.drawImage(img,sx,sy,sw,sh,0,0,w,h); x.globalCompositeOperation='source-in'; x.fillStyle='rgb('+r+','+g+','+b+')'; x.fillRect(0,0,w,h);
-  if(this._tint.size>600) this._tint.clear(); this._tint.set(key,c); return c;
-};
-
-// ---- zip / webp / file helpers ----
-const CRC32T=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c;}return t;})();
-function crc32Bytes(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC32T[(c^b[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
-function buildZip(files){
-  const enc=new TextEncoder(),local=[],central=[];let offset=0;
-  for(const f of files){
-    const nb=enc.encode(f.name),crc=crc32Bytes(f.data),size=f.data.length;
-    const lh=new Uint8Array(30+nb.length),dv=new DataView(lh.buffer);
-    dv.setUint32(0,0x04034b50,true);dv.setUint16(4,20,true);dv.setUint32(14,crc,true);dv.setUint32(18,size,true);dv.setUint32(22,size,true);dv.setUint16(26,nb.length,true);
-    lh.set(nb,30);local.push(lh,f.data);central.push({nb,crc,size,offset});offset+=lh.length+size;
-  }
-  const cparts=[];let csize=0;
-  for(const c of central){
-    const ch=new Uint8Array(46+c.nb.length),dv=new DataView(ch.buffer);
-    dv.setUint32(0,0x02014b50,true);dv.setUint16(4,20,true);dv.setUint16(6,20,true);dv.setUint32(16,c.crc,true);dv.setUint32(20,c.size,true);dv.setUint32(24,c.size,true);dv.setUint16(28,c.nb.length,true);dv.setUint32(42,c.offset,true);
-    ch.set(c.nb,46);cparts.push(ch);csize+=ch.length;
-  }
-  const end=new Uint8Array(22),dv=new DataView(end.buffer);
-  dv.setUint32(0,0x06054b50,true);dv.setUint16(8,central.length,true);dv.setUint16(10,central.length,true);dv.setUint32(12,csize,true);dv.setUint32(16,offset,true);
-  const out=new Uint8Array(offset+csize+22);let p=0;
-  for(const x of local){out.set(x,p);p+=x.length;}for(const x of cparts){out.set(x,p);p+=x.length;}out.set(end,p);return out;
-}
-function dedupe(list){const seen=new Map();return list.map(f=>{let n=f.name,c=seen.get(n)||0;if(c>0){const d=n.lastIndexOf('.');n=d>=0?n.slice(0,d)+'_'+c+n.slice(d):n+'_'+c;}seen.set(n,c+1);return{name:n,data:f.data};});}
-function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}
-const zipBlob=files=>new Blob([buildZip(dedupe(files))],{type:'application/zip'});
-const pngBytes=c=>new Promise(r=>c.toBlob(b=>b.arrayBuffer().then(x=>r(new Uint8Array(x))),'image/png'));
-async function webpBytes(c,q){
-  const b=await new Promise(r=>c.toBlob(r,'image/webp',q));
-  if(!b||b.type!=='image/webp') throw new Error('This browser cannot encode WebP from a canvas. Use Chrome, Edge, Opera or Brave.');
-  return new Uint8Array(await b.arrayBuffer());
-}
-const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24&255], u24=n=>[n&255,n>>8&255,n>>16&255];
-const ascii=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
-function cat(a){const n=a.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n);let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;}
-function chunk(id,data){const n=data.length,o=new Uint8Array(8+n+(n&1));o.set(ascii(id));o.set(u32(n),4);o.set(data,8);return o;}
-function chunksOf(u){const dv=new DataView(u.buffer,u.byteOffset);let p=12;const out={};while(p+8<=u.length){const id=String.fromCharCode(...u.subarray(p,p+4)),n=dv.getUint32(p+4,true);out[id]=u.subarray(p+8,p+8+n);p+=8+n+(n&1);}return out;}
-function muxWebp(parts,w,h,dur,loop){
-  const frames=parts.map(p=>{
-    const ch=chunksOf(p);
-    const img=ch.VP8L?chunk('VP8L',ch.VP8L):cat([ch.ALPH?chunk('ALPH',ch.ALPH):new Uint8Array(0),chunk('VP8 ',ch['VP8 '])]);
-    return chunk('ANMF',cat([Uint8Array.from([0,0,0,0,0,0,...u24(w-1),...u24(h-1),...u24(dur),2]),img]));
-  });
-  const body=cat([ascii('WEBP'),chunk('VP8X',Uint8Array.from([0x12,0,0,0,...u24(w-1),...u24(h-1)])),chunk('ANIM',Uint8Array.from([0,0,0,0,loop?0:1,0])),...frames]);
-  return cat([ascii('RIFF'),Uint8Array.from(u32(body.length)),body]);
-}
-
-// ---- app state ----
+let file=null,root=null,nid=0,open=new Set(),byId=new Map(),selId=null,fileCount=0;
 const $=id=>document.getElementById(id);
-const R=new Renderer((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
-R.uvs=new Map();
-const uvKey=s=>String(s||'').split(/[\\/]/).pop().toLowerCase().replace(/[._]uvs(\.\d+)?$/,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'');
-function parseUvs(ab){
-  const dv=new DataView(ab),u8=new Uint8Array(ab),U32=o=>dv.getUint32(o,true),F32=o=>dv.getFloat32(o,true);
-  if(ab.byteLength<0x70||U32(0)!==0x5556532e) return null;
-  const n=U32(0x0c),po=U32(0x28),to=U32(0x30),rects=[];
-  for(let i=0;i<n&&po+i*32+32<=ab.byteLength;i++){
-    const o=po+i*32;
-    // FIX: 5th value is the per-sprite flip/rotate flag stored at the start of each 32-byte entry (4 = flip X)
-    rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20),U32(o)]);
-  }
-  let e=to; while(e+1<ab.byteLength&&(u8[e]||u8[e+1])) e+=2;
-  return {rects,tex:new TextDecoder('utf-16le').decode(u8.subarray(to,e))};
-}
-const renderAny=(ctx,d,tg,t,view,opts)=>d.re?d.render(ctx,tg,t,view,opts):R.render(ctx,d,tg,t,view,opts);
-const docs=[]; let doc=null, tgt=null, t=0, playing=false, last=0, len=0, hov=-1, pendTex=null;
-const view={k:1,ox:0,oy:0}; const cv=$('cv'), cx=cv.getContext('2d'); let dpr=1, lastC=null, pat=null, layerRows=[], items=[];
-const el=(tag,props,...kids)=>{const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e;};
-const fileBase=n=>n.replace(/\.[^.]+$/,'');
-const safe=s=>String(s).replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'')||'x';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB';
+const h8=n=>'0x'+n.toString(16).toUpperCase();
+const rd=async(o,l)=>new Uint8Array(await file.slice(o,o+l).arrayBuffer());
+const dvOf=u=>new DataView(u.buffer,u.byteOffset,u.byteLength);
+const u32=(d,o)=>d.getUint32(o,true);
+const u64=(d,o)=>Number(d.getBigUint64(o,true));
+const str=(u,o,l)=>{let s='';for(let i=o;i<o+l&&u[i];i++)s+=String.fromCharCode(u[i]);return s;};
+const align=(v,a)=>Math.ceil(v/a)*a;
+const NONE=0xFFFFFFFF;
 
-function addGui(name,buf){
-  try{const d=isGuiR(buf)?new ReDoc(name,buf):new GuiDoc(name,parseGUI(buf)); const i=docs.findIndex(x=>x.name===name); if(i>=0) docs[i]=d; else docs.push(d);
-    if(d.re) $('fps').value=d.baseFps;
-    else if(d.G.header.compact) $('fps').value=30;
-    return d;}
-  catch(e){alert(name+': '+e.message);return null;}
-}
-function addImg(name,url){return new Promise(res=>{const im=new Image();im.onload=()=>{R.addImage(baseName(name),im);res();};im.onerror=res;im.src=url;});}
-function looksGui(buf){const u=new Uint8Array(buf);return buf.byteLength>0x60&&((u[0]===0x47&&u[1]===0x55&&u[2]===0x49)||(u[4]===0x47&&u[5]===0x55&&u[6]===0x49&&u[7]===0x52));}
-async function loadFiles(files){
-  let first=null,imgs=false,skipped=[];
-  for(const f of files){
-    if(/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)){await addImg(f.name,URL.createObjectURL(f));imgs=true;}
-    else{const b=await f.arrayBuffer(); const uv=parseUvs(b);
-      if(uv){R.uvs.set(uvKey(f.name),uv); imgs=true;}
-      else if(looksGui(b)){const d=addGui(f.name,b); first=first||d;} else skipped.push(f.name);}
-  }
-  if(skipped.length&&!first&&!imgs) alert('Not a recognised GUI file: '+skipped.join(', ')+(skipped.some(n=>/tean/i.test(n))?'\n(.tean text-animation files are not needed for the preview.)':''));
-  fillFiles(first||doc); if(imgs) refreshTex();
-}
-function fillFiles(sel){
-  if(!docs.length) return;
-  $('pv').style.display=$('ex').style.display=''; $('docinfo').textContent=docs.length+' GUI file'+(docs.length>1?'s':'');
-  $('fs').replaceChildren(...docs.map((d,i)=>el('option',{value:i,textContent:d.name})));
-  if(sel) $('fs').value=docs.indexOf(sel); pickDoc(); buildItems();
-}
-function pickDoc(){
-  doc=docs[+$('fs').value]; if(!doc) return; const G=doc.G;
-  $('as').replaceChildren(...G.animations.map((a,i)=>el('option',{value:i,textContent:a.name})),el('option',{value:'scene',textContent:doc.re?'* Scene (whole GUI)':'* Scene (all instances)'}));
-  $('as').value=(doc.re||G.instances.length)?'scene':'0'; pickAnim(true);
-}
-function pickAnim(reset){
-  const v=$('as').value;
-  if(v==='scene'){
-    if(doc.re){ $('ss').replaceChildren(...doc.stateNames.map((n,i)=>el('option',{value:i,textContent:n}))); $('ss').disabled=false; }
-    else { $('ss').replaceChildren(el('option',{textContent:'(each instance’s own)'})); $('ss').disabled=true; }
-    $('ps').disabled=true; }
-  else{
-    const a=doc.G.animations[+v]; $('ss').disabled=false; $('ps').disabled=!!doc.re;
-    $('ss').replaceChildren(...doc.seqsOf(a).map((s,i)=>el('option',{value:i,textContent:s.name+(s.frameCount?' ('+s.frameCount+'f)':'')})));
-    const ins=doc.instancesPlaying(a.id); if(ins.length){const tg=doc.instAnimTarget(ins[0]); $('ss').value=tg.seqLocal;}
-  }
-  pickSeq(reset);
-}
-function mkTarget(d,ai,sl,place){
-  if(ai==='scene') return d.re?{mode:'scene',state:d.stateNames[sl]||'DEFAULT'}:{mode:'scene'};
-  const a=d.G.animations[+ai], ins=d.instancesPlaying(a.id);
-  return {mode:'anim',anim:a,seqLocal:sl,placement:ins.length?place:'center',inst:ins.length?ins[0]:-1};
-}
-function pickSeq(reset){
-  tgt=mkTarget(doc,$('as').value,+$('ss').value||0,$('ps').value);
-  computeLen(); if(reset){t=0;} buildLayers(); refreshTex(); ticks(); if(reset) setTimeout(fit,0);
-}
-function eachAnim(d,tg,fn){ if(tg.mode==='scene') { d.G.instances.forEach((_,i)=>{const g=d.instAnimTarget(i);if(g&&g.anim)fn(g.anim,g.seqLocal);}); } else fn(tg.anim,tg.seqLocal); }
-function tLen(d,tg){if(d.re) return d.lenOf(tg); let l=0; eachAnim(d,tg,(a,s)=>{l=Math.max(l,d.seqLength(a,s));}); return l;}
-function tKeys(d,tg){if(d.re) return d.keysOf(tg); const s=new Set(); eachAnim(d,tg,(a,q)=>d.keyFrames(a,q).forEach(k=>s.add(k))); return s;}
-const isAnimated=(d,tg)=>tLen(d,tg)>0&&tKeys(d,tg).size>1;
-function computeLen(){ len=tLen(doc,tgt); $('fr').max=len; $('fr').disabled=!len; if(t>len) t=0; }
-function ticks(){ $('ticks').replaceChildren(...[...tKeys(doc,tgt)].filter(k=>len&&k<=len).map(k=>el('i',{style:'left:'+(k/len*100)+'%'}))); }
-function animObjs(){
-  if(doc.re) return doc.layerList(tgt);
-  const G=doc.G; const list=[], seen=new Set();
-  const walk=(a)=>{let g=0;const rec=(i,d)=>{while(i>=0&&i<G.objects.length&&!seen.has(i)&&g++<99999){seen.add(i);const o=G.objects[i];list.push({o,d});rec(o.child,d+1); i=o.next;}}; rec(a.rootObject,0);};
-  if(tgt.mode==='scene') G.animations.forEach(walk); else walk(tgt.anim); return list;
-}
-function buildLayers(){
-  layerRows=animObjs().map(({o,d})=>{
-    const cb=el('input',{type:'checkbox',checked:!doc.hidden.has(o.index),onchange:()=>{cb.checked?doc.hidden.delete(o.index):doc.hidden.add(o.index);}});
-    const r=el('div',{className:'row',onmouseenter:()=>hov=o.index,onmouseleave:()=>hov=-1,title:o.type},cb,el('span',{className:'n',style:'padding-left:'+d*10+'px',textContent:o.name}),el('small',{textContent:o.type.replace('cGUIObj','')}));
-    return {o,r};});
-  $('ly').replaceChildren(...layerRows.map(x=>x.r));
-}
-function refreshTex(){
-  if(!doc) return;
-  if(doc.re){
-    const rows=doc.texList().map(tx=>{
-      const im=doc.image(tx.path);
-      const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex={re:true,path:tx.path};$('fm').click();}});
-      return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(doc.uvs(tx.path)?baseName(doc.uvs(tx.path).tex):baseName(tx.path))+' ← '+tx.path.split('/').pop()+(doc.uvs(tx.path)?' (.uvs loaded)':' (.uvs not loaded)')}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
-    $('tx').replaceChildren(...rows,el('div',{className:'hint',textContent:'Drop the .uvs file (e.g. uv_window.uvs.8) together with the atlas PNG named after the texture it lists (e.g. window_IML4.png), or use Load… on a row. Without the .uvs, the image is stretched whole into each sprite.'}));
-    return; }
-  const rows=doc.G.textures.map(tx=>{
-    const im=R.resolveTexture(doc,tx);
-    const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex=tx;$('fm').click();}});
-    const dims=tx.synthetic?'id '+tx.id+', not stored in .gui':tx.width+'×'+tx.height;
-    return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(baseName(tx.path)||tx.name)+' ('+dims+')'}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
-  $('tx').replaceChildren(...(rows.length?rows:[el('div',{className:'hint',textContent:'This file uses no textures.'})]));
-}
-$('fm').onchange=async e=>{const f=e.target.files[0]; if(!f||!pendTex) return; const id=pendTex.re?pendTex.path:pendTex.id, key='manual:'+doc.name+'#'+id; await addImg(key,URL.createObjectURL(f)); R.manual.set(doc.name+'#'+id,key); refreshTex(); e.target.value='';};
+function mk(name,type,extra){const n={id:++nid,name,type,children:[],...extra};byId.set(n.id,n);return n;}
+function addFile(p,name,off,size,extra){fileCount++;const n=mk(name,'file',{off,size,...extra});p.children.push(n);return n;}
+function setStatus(msg,cls){const s=$('status');s.className='status '+(cls||'');s.style.display='';s.textContent=msg;}
+function setMeta(id,rows){const g=$(id);g.innerHTML=rows.map(([l,v])=>`<div class="metric"><div class="metric-label">${esc(l)}</div><div class="metric-val" title="${esc(v)}">${esc(v)}</div></div>`).join('');g.style.display='grid';}
 
-// ---- preview view ----
-function resize(){const r=cv.parentElement.getBoundingClientRect();dpr=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);}
-function fit(){
-  if(!doc) return; resize(); const vs=doc.G.header; let b=[0,0,vs.viewW,vs.viewH];
-  if(lastC&&lastC.bounds){const c=lastC.bounds;b=[Math.min(b[0],c[0]),Math.min(b[1],c[1]),Math.max(b[2],c[2]),Math.max(b[3],c[3])];}
-  const m=24*dpr, k=Math.min((cv.width-2*m)/(b[2]-b[0]),(cv.height-2*m)/(b[3]-b[1]));
-  view.k=k; view.ox=(cv.width-(b[2]-b[0])*k)/2-b[0]*k; view.oy=(cv.height-(b[3]-b[1])*k)/2-b[1]*k;
-}
-function checker(){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#59606e';x.fillRect(0,0,32,32);x.fillStyle='#667080';x.fillRect(0,0,16,16);x.fillRect(16,16,16,16);return cx.createPattern(c,'repeat');}
-function draw(now){
-  requestAnimationFrame(draw); if(!doc||!tgt) return;
-  if(!last) last=now; const dt=Math.min(0.1,(now-last)/1000); last=now;
-  if(playing&&len){t+=dt*(+$('fps').value||60)*(+$('sp').value);
-    if(t>=len){if($('lp').checked) t%=len; else {t=len;playing=false;$('pl').textContent='Play';$('pl').classList.remove('on');}}}
-  $('fr').value=t; $('fl').textContent='frame '+t.toFixed(1)+' / '+len;
-  cx.setTransform(1,0,0,1,0,0); const bgm=$('oBg').value;
-  if(bgm==='checker'){pat=pat||checker();cx.fillStyle=pat;} else cx.fillStyle=bgm==='dark'?'#15181f':'#e9ebf0';
-  cx.fillRect(0,0,cv.width,cv.height);
-  const vs=doc.G.header; const sx=view.ox,sy=view.oy,sw=vs.viewW*view.k,sh=vs.viewH*view.k;
-  lastC=renderAny(cx,doc,tgt,t,view,{text:$('oTxt').checked,pixelated:$('oPix').checked});
-  cx.setTransform(1,0,0,1,0,0);
-  cx.fillStyle='rgba(0,0,0,0.35)'; cx.beginPath(); cx.rect(0,0,cv.width,cv.height); cx.rect(sx,sy,sw,sh); cx.fill('evenodd');
-  cx.strokeStyle='rgba(255,255,255,0.7)'; cx.lineWidth=1*dpr; cx.setLineDash([]); cx.strokeRect(sx,sy,sw,sh);
-  cx.fillStyle='rgba(255,255,255,0.8)'; cx.font=(11*dpr)+'px system-ui'; cx.fillText('screen '+vs.viewW+'×'+vs.viewH,sx+4*dpr,sy-5*dpr);
-  const boxes=lastC.boxes.filter(b=>$('oBox').checked||b.obj.index===hov);
-  for(const b of boxes){cx.beginPath();b.pts.forEach(([x,y],i)=>cx[i?'lineTo':'moveTo'](x*view.k+view.ox,y*view.k+view.oy));cx.closePath();
-    cx.strokeStyle=b.obj.index===hov?'#ffd24a':'rgba(120,200,255,.8)';cx.lineWidth=(b.obj.index===hov?2:1)*dpr;cx.stroke();}
-  if(now-(draw.lt||0)>150){draw.lt=now; const vis=new Map(lastC.states.map(s=>[s.obj.index,s.visible]));
-    layerRows.forEach(x=>x.r.classList.toggle('dim',vis.get(x.o.index)!==true));
-    const miss=[...lastC.missing.values()].map(x=>baseName(x.path));
-    $('info').textContent=(tgt.mode==='scene'?(doc.re?'Scene: whole GUI, state '+tgt.state:'Scene: all instances at their own sequences'):'Animation '+tgt.anim.name+' · '+doc.seqsOf(tgt.anim)[tgt.seqLocal].name+(tgt.inst>=0?' · placed via instance '+doc.G.instances[tgt.inst].name:''))+(miss.length?' · missing texture: '+miss.join(', ')+' (placeholder boxes shown)':'');}
+async function parseRomfs(node,base,size){
+  const h=await rd(base,0x60),d=dvOf(h);
+  if(str(h,0,4)!=='IVFC'){node.note='no IVFC header — likely encrypted';addFile(node,'RomFS (raw, encrypted?)',base,size);return false;}
+  const mh=u32(d,8),bs=u32(d,0x4C);
+  const l3=base+align(0x60+mh,2**bs);
+  const t=await rd(l3,0x28),td=dvOf(t);
+  const dirOff=u32(td,0x0C),dirSize=u32(td,0x10),fileOff=u32(td,0x1C),fileSize=u32(td,0x20),dataOff=u32(td,0x24);
+  if(!dirSize||dirSize>base+size||fileSize>size){node.note='invalid RomFS level 3';addFile(node,'RomFS (raw)',base,size);return false;}
+  const dm=await rd(l3+dirOff,dirSize),fm=await rd(l3+fileOff,fileSize);
+  const dd=dvOf(dm),fd=dvOf(fm);
+  const nm=(buf,o,l)=>new TextDecoder('utf-16le').decode(buf.subarray(o,o+l));
+  let guard=0;
+  const walk=(dOff,parent)=>{
+    let c=u32(dd,dOff+8);
+    while(c!==NONE&&guard++<2e6){
+      const n=mk(nm(dm,c+0x18,u32(dd,c+0x14)),'folder');
+      parent.children.push(n);walk(c,n);c=u32(dd,c+4);
+    }
+    let f=u32(dd,dOff+12);
+    while(f!==NONE&&guard++<2e6){
+      addFile(parent,nm(fm,f+0x20,u32(fd,f+0x1C)),l3+dataOff+u64(fd,f+8),u64(fd,f+16));
+      f=u32(fd,f+4);
+    }
+    parent.children.sort((a,b)=>(a.type!==b.type)?(a.type==='folder'?-1:1):a.name.localeCompare(b.name));
+  };
+  walk(0,node);
+  return true;
 }
 
-// ---- export ----
-const xo=()=>({area:$('xa').value,scale:$('xs').value,fps:Math.max(1,+$('xf').value||30),q:+$('xq').value,bg:$('xb').value,loop:$('xl').checked});
-function texScale(d){let s=1;for(const tx of d.G.textures){const im=R.resolveTexture(d,tx); if(im&&tx.width) s=Math.max(s,im.width/tx.width);} return s;}
-function frameTimes(l,src,out){const step=src/out,a=[];for(let x=0;x<l-1e-6&&a.length<1500;x+=step)a.push(x);return a.length?a:[0];}
-function exBox(d,tg,times,x){
-  const h=d.G.header; if(x.area==='screen') return [0,0,h.viewW,h.viewH];
-  const sc=document.createElement('canvas'); sc.width=sc.height=1; const c=sc.getContext('2d'); let b=null;
-  for(const tt of times){const C=renderAny(c,d,tg,tt,{k:1,ox:0,oy:0},{text:false,pixelated:false});
-    if(C.bounds){b=b?[Math.min(b[0],C.bounds[0]),Math.min(b[1],C.bounds[1]),Math.max(b[2],C.bounds[2]),Math.max(b[3],C.bounds[3])]:C.bounds.slice();}}
-  return b?[Math.floor(b[0]),Math.floor(b[1]),Math.ceil(b[2]),Math.ceil(b[3])]:[0,0,h.viewW,h.viewH];
-}
-function frameCanvas(d,tg,tt,box,sc,x,miss){
-  const w=Math.max(1,Math.round((box[2]-box[0])*sc)), h=Math.max(1,Math.round((box[3]-box[1])*sc));
-  if(w>16383||h>16383) throw new Error('Export size '+w+'×'+h+' is too large; pick a smaller scale or crop to content.');
-  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d');
-  if(x.bg){g.fillStyle=x.bg;g.fillRect(0,0,w,h);}
-  const C=renderAny(g,d,tg,tt,{k:sc,ox:-box[0]*sc,oy:-box[1]*sc},{text:false,pixelated:$('oPix').checked});
-  C.missing.forEach(m=>miss.add(baseName(m.path))); return c;
-}
-const scaleOf=(d,x)=>x.scale==='tex'?texScale(d):+x.scale;
-async function runItem(it,x,miss,say){
-  const d=it.doc, src=+$('fps').value||60;
-  const times=it.animated?frameTimes(it.len,src,x.fps):[it.t||0];
-  const box=exBox(d,it.tg,times,x), sc=scaleOf(d,x);
-  if(!it.animated) return {name:it.file+'.png',data:await pngBytes(frameCanvas(d,it.tg,times[0],box,sc,x,miss))};
-  const parts=[]; let w=0,h=0;
-  for(let i=0;i<times.length;i++){
-    say&&say(' frame '+(i+1)+'/'+times.length);
-    const c=frameCanvas(d,it.tg,times[i],box,sc,x,miss); w=c.width; h=c.height; parts.push(await webpBytes(c,x.q));
+async function parseNcch(parent,base,size){
+  const h=await rd(base,0x200),d=dvOf(h);
+  if(str(h,0x100,4)!=='NCCH'){parent.note='not a valid NCCH';addFile(parent,'Raw partition',base,size);return;}
+  const U=0x200,fl=h.slice(0x188,0x190),noCrypto=!!(fl[7]&4);
+  const ptype=(fl[5]&1?'Application':'')+(fl[5]&2?' Child':'')+(fl[5]&4?' Executable':'');
+  const pid=d.getBigUint64(0x118,true).toString(16).toUpperCase().padStart(16,'0');
+  parent.info=[['Product code',str(h,0x150,16)||'—'],['Program ID',pid],['Maker code',str(h,0x110,2)],['Encryption',noCrypto?'None (decrypted)':'Encrypted'],['Content type',ptype.trim()||'—'],['Size',fmt(size)]];
+  parent.warn=!noCrypto;
+  addFile(parent,'NCCH Header',base,0x200);
+  const exSize=u32(d,0x180);
+  if(exSize){
+    const ex=addFile(parent,'ExHeader',base+0x200,0x800);
+    if(noCrypto){const e=await rd(base+0x200,0x10);ex.hint='App title: '+(str(e,0,8)||'—');parent.info.push(['Title (ExHeader)',str(e,0,8)||'—']);}
   }
-  return {name:it.file+'.webp',data:muxWebp(parts,w,h,Math.max(1,Math.round(1000/x.fps)),x.loop)};
-}
-function say(msg,kind){const s=$('xst');s.style.display='';s.className='status'+(kind?' '+kind:'');s.innerHTML='<span class="dot"></span><span></span>';s.lastChild.textContent=msg;}
-function missNote(m){return m.size?' · missing textures drawn as placeholders: '+[...m].join(', '):'';}
-function curItem(forceStill){
-  const lbl=tgt.mode==='scene'?(doc.re?'scene_'+tgt.state:'scene'):tgt.anim.name+'_'+doc.seqsOf(tgt.anim)[tgt.seqLocal].name;
-  return {doc,tg:tgt,len,t,animated:forceStill?false:isAnimated(doc,tgt),file:safe(fileBase(doc.name))+'_'+safe(lbl)};
-}
-async function guard(fn){ ['xpng','xwebp','xfr','xzip'].forEach(i=>$(i).disabled=true);
-  try{await fn();}catch(e){say(e.message,'err');}
-  ['xpng','xwebp','xfr'].forEach(i=>$(i).disabled=false); updZip(); }
-$('xpng').onclick=()=>guard(async()=>{
-  const miss=new Set(), it=curItem(true), r=await runItem(it,xo(),miss);
-  const c=r.name.replace('.png','_f'+Math.round(t)+'.png'); dlBlob(new Blob([r.data],{type:'image/png'}),c); say('Saved '+c+missNote(miss),'ok');});
-$('xwebp').onclick=()=>guard(async()=>{
-  const it=curItem(); if(!it.animated){say('This sequence has no animation (fewer than two keyframes). Use the PNG button instead.','warn');return;}
-  const miss=new Set(), r=await runItem(it,xo(),miss,m=>say('Encoding'+m));
-  dlBlob(new Blob([r.data],{type:'image/webp'}),r.name); say('Saved '+r.name+' ('+(r.data.length/1024).toFixed(0)+' KB)'+missNote(miss),'ok');});
-$('xfr').onclick=()=>guard(async()=>{
-  const it=curItem(), x=xo(), miss=new Set(), times=it.animated?frameTimes(len,+$('fps').value||60,x.fps):[t];
-  const box=exBox(doc,tgt,times,x), sc=scaleOf(doc,x), files=[];
-  for(let i=0;i<times.length;i++){say('Rendering frame '+(i+1)+'/'+times.length);files.push({name:it.file+'_'+String(i).padStart(4,'0')+'.png',data:await pngBytes(frameCanvas(doc,tgt,times[i],box,sc,x,miss))});}
-  dlBlob(zipBlob(files),it.file+'_frames.zip'); say('Saved '+files.length+' frames'+missNote(miss),'ok');});
-
-function buildItems(){
-  items=[]; const place=$('ps').value;
-  for(const d of docs){
-    const add=(ai,sl,label)=>{const tg=mkTarget(d,ai,sl,place),l=tLen(d,tg);
-      items.push({key:items.length,doc:d,tg,len:l,animated:l>0&&tKeys(d,tg).size>1,file:safe(fileBase(d.name))+'_'+safe(label),label:d.name+' › '+label,sel:false});};
-    d.G.animations.forEach((a,ai)=>d.seqsOf(a).forEach((s,si)=>add(ai,si,a.name+'_'+s.name)));
-    if(d.re) d.stateNames.forEach((n,i)=>add('scene',i,'scene_'+n));
-    else if(d.G.instances.some((_,i)=>{const g=d.instAnimTarget(i);return g&&g.anim;})) add('scene',0,'scene');
+  const pOff=u32(d,0x190),pSz=u32(d,0x194),lOff=u32(d,0x198),lSz=u32(d,0x19C),eOff=u32(d,0x1A0),eSz=u32(d,0x1A4),rOff=u32(d,0x1B0),rSz=u32(d,0x1B4);
+  if(pSz)addFile(parent,'Plain Region',base+pOff*U,pSz*U);
+  if(lSz)addFile(parent,'Logo',base+lOff*U,lSz*U);
+  if(eSz){
+    const ef=mk('ExeFS','folder',{info:[['Offset',h8(base+eOff*U)],['Size',fmt(eSz*U)]]});
+    parent.children.push(ef);
+    const eb=base+eOff*U,eh=await rd(eb,0x200),ed=dvOf(eh);
+    let ok=false;
+    if(noCrypto){
+      for(let k=0;k<10;k++){
+        const nme=str(eh,k*16,8),o=u32(ed,k*16+8),s=u32(ed,k*16+12);
+        if(!s||!nme)continue;
+        if(o+s>eSz*U)continue;
+        ok=true;addFile(ef,nme,eb+0x200+o,s);
+      }
+      addFile(ef,'(ExeFS header)',eb,0x200);
+    }
+    if(!ok){ef.note='encrypted or empty';addFile(ef,'ExeFS (raw)',eb,eSz*U);}
   }
-  $('icount').textContent=items.length+' sequences · '+items.filter(i=>i.animated).length+' animated';
-  $('items').replaceChildren(...items.map(it=>{
-    const cb=el('input',{type:'checkbox',checked:it.sel,onchange:()=>{it.sel=cb.checked;updZip();}}); it.cb=cb;
-    return el('label',{className:'row'},cb,el('span',{className:'n',title:it.label,textContent:it.label}),el('small',{textContent:it.len+'f'}),el('span',{className:'badge'+(it.animated?' an':''),textContent:it.animated?'animated → WebP':'still → PNG'}));}));
-  updZip();
+  if(rSz){
+    const rf=mk('RomFS','folder',{info:[['Offset',h8(base+rOff*U)],['Size',fmt(rSz*U)]]});
+    parent.children.push(rf);
+    if(noCrypto)await parseRomfs(rf,base+rOff*U,rSz*U);
+    else{rf.note='encrypted';addFile(rf,'RomFS (raw, encrypted)',base+rOff*U,rSz*U);}
+  }
 }
-function updZip(){const n=items.filter(i=>i.sel).length;$('xzip').disabled=!n;$('xzip').textContent=n?'Export '+n+' selected as .zip':'Export selected as .zip';}
-const selWhere=f=>{items.forEach(i=>{i.sel=f(i);i.cb.checked=i.sel;});updZip();};
-$('sa').onclick=()=>selWhere(i=>i.animated); $('sall').onclick=()=>selWhere(()=>true); $('snone').onclick=()=>selWhere(()=>false);
-$('xzip').onclick=()=>guard(async()=>{
-  const sel=items.filter(i=>i.sel), x=xo(), miss=new Set(), files=[];
-  for(let k=0;k<sel.length;k++){const it=sel[k]; files.push(await runItem(it,x,miss,m=>say('Exporting '+(k+1)+'/'+sel.length+': '+it.file+m)));}
-  dlBlob(zipBlob(files),'gui_export.zip'); say('Saved '+files.length+' file'+(files.length>1?'s':'')+' to gui_export.zip'+missNote(miss),'ok');});
 
-// ---- events ----
-$('fi').onchange=e=>{loadFiles([...e.target.files]);e.target.value='';};
-$('fs').onchange=pickDoc; $('as').onchange=()=>pickAnim(true); $('ss').onchange=()=>pickSeq(true); $('ps').onchange=()=>{pickSeq(false);fit();buildItems();};
-const stop=()=>{playing=false;$('pl').textContent='Play';$('pl').classList.remove('on');};
-$('pl').onclick=()=>{playing=!playing;if(playing&&len&&t>=len)t=0;$('pl').textContent=playing?'Pause':'Play';$('pl').classList.toggle('on',playing);};
-$('st').onclick=()=>{stop();t=Math.min(len,Math.floor(t)+1);};
-$('fr').oninput=e=>{stop();t=+e.target.value;};
-$('fit').onclick=fit;
-cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*dpr,py=(e.clientY-r.top)*dpr,f=Math.exp(-e.deltaY*0.0015);
-  view.ox=px-(px-view.ox)*f;view.oy=py-(py-view.oy)*f;view.k*=f;};
-let drag=null; cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';};
-cv.onpointermove=e=>{if(!drag)return;view.ox+=(e.clientX-drag[0])*dpr;view.oy+=(e.clientY-drag[1])*dpr;drag=[e.clientX,e.clientY];};
-cv.onpointerup=()=>{drag=null;cv.style.cursor='grab';};
-window.onresize=resize;
-const dz=$('dz');
-['dragover','dragenter'].forEach(n=>document.addEventListener(n,e=>{e.preventDefault();dz.classList.add('dragover');}));
-['dragleave','drop'].forEach(n=>document.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('dragover');}));
-document.addEventListener('drop',e=>{if(e.dataTransfer.files.length) loadFiles([...e.dataTransfer.files]);});
-resize(); requestAnimationFrame(draw);
+async function loadFile(f){
+  file=f;nid=0;fileCount=0;byId.clear();open=new Set();selId=null;
+  $('drop-text').textContent=f.name;$('detail').style.display='none';
+  try{
+    if(f.size<0x200)throw new Error('File too small to be a 3DS image.');
+    const h=await rd(0,0x200),d=dvOf(h);
+    root=mk(f.name,'folder');open.add(root.id);
+    if(str(h,0x100,4)==='NCSD'){
+      const mu=0x200<<h[0x18E];
+      const mid=d.getBigUint64(0x108,true).toString(16).toUpperCase().padStart(16,'0');
+      const types=['Executable Content (CXI)','E-Manual (CFA)','Download Play Child (CFA)',,,,'New3DS Update Data','Update Data'];
+      let n=0;
+      for(let i=0;i<8;i++){
+        const off=u32(d,0x120+i*8)*mu,sz=u32(d,0x124+i*8)*mu;
+        if(!sz)continue;n++;
+        const p=mk(`Partition ${i} — ${types[i]||'Unknown'}`,'folder');
+        root.children.push(p);open.add(p.id);
+        await parseNcch(p,off,sz);
+      }
+      addFile(root,'NCSD Header + Card Info',0,0x4000>f.size?f.size:0x4000);
+      setMeta('meta',[['Format','NCSD (CCI)'],['Media ID',mid],['Image size',fmt(u32(d,0x104)*mu)],['Media unit',mu+' B'],['Partitions',String(n)],['File size',fmt(f.size)]]);
+      $('badge').textContent='NCSD / CCI';
+      const enc=root.children.some(c=>c.warn);
+      setStatus(`Loaded ${f.name} · ${n} partition(s) · ${fileCount} files`+(enc?' · some content is encrypted and shown raw':''),enc?'warn':'ok');
+    }else if(str(h,0x100,4)==='NCCH'){
+      await parseNcch(root,0,f.size);
+      setMeta('meta',[['Format','NCCH (CXI/CFA)'],...(root.info||[])]);
+      $('badge').textContent='NCCH';
+      setStatus(`Loaded ${f.name} · ${fileCount} files`+(root.warn?' · encrypted, shown raw':''),root.warn?'warn':'ok');
+    }else throw new Error('Not an NCSD or NCCH image (no magic at 0x100). CIA/encrypted-container files are not supported.');
+    $('contents').style.display='';
+    render();
+  }catch(err){setStatus('Error: '+err.message,'err');$('contents').style.display='none';}
+}
+
+function allFiles(n,path,out){
+  for(const c of n.children){const p=path?path+'/'+c.name:c.name;if(c.type==='file')out.push([c,p]);else allFiles(c,p,out);}
+  return out;
+}
+function rowFile(c,label){
+  return `<div class="row ${c.id===selId?'sel':''}" onclick="selectNode(${c.id})"><span class="caret"></span><span class="name" title="${esc(label)}">${esc(label)}</span>${c.hint?`<span class="meta">${esc(c.hint)}</span>`:''}<span class="meta">${fmt(c.size)}</span></div>`;
+}
+function renderNode(n){
+  let h='';
+  for(const c of n.children){
+    if(c.type==='folder'){
+      const o=open.has(c.id);
+      h+=`<div><div class="row folder ${c.id===selId?'sel':''}" onclick="toggle(${c.id})"><span class="caret ${o?'open':''}">&#9658;</span><span class="name">📁 ${esc(c.name)}</span>${c.note?`<span class="badge">${esc(c.note)}</span>`:''}<span class="meta">${c.children.length}</span></div>${o?`<div class="kids">${renderNode(c)}</div>`:''}</div>`;
+    }else h+=rowFile(c,'📄 '+c.name);
+  }
+  return h;
+}
+function render(){
+  if(!root)return;
+  const q=$('filter').value.trim().toLowerCase();
+  let h;
+  if(q){
+    const hits=allFiles(root,'',[]).filter(([c,p])=>p.toLowerCase().includes(q));
+    h=hits.slice(0,500).map(([c,p])=>rowFile(c,p)).join('')||'<div class="empty">No files match.</div>';
+    $('stats').textContent=`${hits.length} match(es)`+(hits.length>500?' (showing first 500)':'');
+  }else{
+    h=renderNode(root);
+    $('stats').textContent=`${fileCount} files`;
+  }
+  $('tree').innerHTML=h;
+  $('count').textContent=fileCount+' file'+(fileCount===1?'':'s');
+}
+function toggle(id){
+  if(open.has(id))open.delete(id);else open.add(id);
+  selId=id;showDetail(byId.get(id));render();
+}
+function expandAll(v){
+  open=new Set();
+  if(v)byId.forEach(n=>{if(n.type==='folder')open.add(n.id);});
+  else open.add(root.id);
+  render();
+}
+function hexDump(u){
+  let o='';
+  for(let r=0;r<u.length;r+=16){
+    const c=u.subarray(r,r+16);
+    o+=r.toString(16).padStart(6,'0')+'  '+[...c].map(b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(47)+'  '+[...c].map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join('')+'\n';
+  }
+  return o;
+}
+function selectNode(id){selId=id;showDetail(byId.get(id));render();}
+async function showDetail(n){
+  $('detail').style.display='';
+  $('detail-size').textContent=n.type==='file'?fmt(n.size):'';
+  const rows=[['Name',n.name],['Type',n.type==='file'?'File':'Folder']];
+  if(n.type==='file'){rows.push(['File offset',h8(n.off)],['Size',h8(n.size)+' ('+fmt(n.size)+')']);}
+  if(n.info)rows.push(...n.info);
+  setMeta('detail-meta',rows);
+  const btn=$('dl-btn'),hv=$('hexview');
+  if(n.type==='file'){
+    btn.style.display='';btn.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file.slice(n.off,n.off+n.size));a.download=n.name.replace(/[\\/:*?"<>|()\s]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+    const u=await rd(n.off,Math.min(n.size,512));
+    hv.textContent=hexDump(u)+(n.size>512?`… (${fmt(n.size)} total, first 512 B shown)`:'');
+  }else{btn.style.display='none';hv.textContent='';}
+}
+
+const dz=$('drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+$('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
 </script>
 </body>
 </html>
