@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MT Framework GUI Viewer &amp; Exporter</title>
+<title>GUI Viewer &amp; Exporter (MT Framework + RE Engine)</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -80,18 +80,19 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 </head>
 <body>
 <div class="wrap">
-<h1>MT Framework GUI Viewer &amp; Exporter</h1>
-<p class="sub">Load binary <code>.gui</code> files and their textures, preview every animation and sequence, then export stills as PNG and animated sequences as animated WebP at their native size. Everything runs in your browser. Supports the 64-bit layout and the compact 32-bit (3DS-style, v0x21b12) layout.</p>
+<h1>GUI Viewer &amp; Exporter</h1>
+<p class="sub">Load binary GUI files and their textures, preview every animation and sequence, then export stills as PNG and animated sequences as animated WebP at their native size. Everything runs in your browser. Supports MT Framework <code>.gui</code> (64-bit and the compact 32-bit 3DS-style v0x21b12 layout) and RE Engine <code>GUIR</code> files (e.g. <code>sys_window_gui.620035</code>, shown as a static layout).</p>
 
 <div class="card">
 <div class="card-title">Load files <span class="card-title-right" id="docinfo"></span></div>
 <label class="drop" id="dz">
 <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
-<span class="drop-label">Click or drop .gui file(s) and texture images</span>
-<span class="drop-hint">Textures are matched by file name (e.g. <b>window.png</b> for <b>…\tex\window</b>, or <b>texture_10.png</b> for a bare texture id); PNG, WebP and JPG work</span>
-<input type="file" id="fi" accept=".gui,image/*" multiple>
+<span class="drop-label">Click or drop GUI file(s) and texture images</span>
+<span class="drop-hint">MT Framework: textures are matched by file name (e.g. <b>window.png</b> for <b>…\tex\window</b>, or <b>texture_10.png</b> for a bare texture id). RE Engine: name the image after the .uvs sequence (e.g. <b>UV_window.png</b>). PNG, WebP and JPG work</span>
+<input type="file" id="fi" multiple>
 </label>
 <div id="tx" style="margin-top:8px"></div>
+<div class="status" id="ln" style="display:none"></div>
 <input type="file" id="fm" accept="image/*" hidden>
 </div>
 
@@ -148,7 +149,7 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 <div class="status" id="xst" style="display:none"></div>
 </div>
 
-<p class="foot">Parsing and animation evaluation follow the MT Framework <code>cGUI</code> binary layout. Animation timing is evaluated from the key tables; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip (no perspective); child animations restart whenever their <code>ChildSequenceId</code> changes and wait for <code>ChildAnimPlay</code>. Text objects are drawn as placeholders in the preview only (never in exports).</p>
+<p class="foot">MT Framework parsing and animation evaluation follow the <code>cGUI</code> binary layout. Animation timing is evaluated from the key tables; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip (no perspective); child animations restart whenever their <code>ChildSequenceId</code> changes and wait for <code>ChildAnimPlay</code>. RE Engine <code>GUIR</code> files are drawn as their default-state layout (View → Window → Panel → Rect / Texture / Scale9Grid / Text): CLIP state animations and <code>.tean</code> files are not played, and because UV rectangles live in the separate <code>.uvs</code> file, a loaded image is stretched over each textured element. Text objects are drawn as placeholders in the preview only (never in exports).</p>
 </div>
 
 <script>
@@ -305,6 +306,58 @@ function parseGUI(arrayBuffer){
   if(h.vertexBufferSize){G.vertices=new Float32Array(arrayBuffer.slice(h.off.vertex,h.off.vertex+h.vertexBufferSize));}
   G.initParamsOf=(o)=>G.initParams.slice(o.initIndex,o.initIndex+o.initNum);
   return G;
+}
+
+// ---- RE Engine GUI parser (GUIR magic at offset 4, e.g. version 620035 = 0x97603) ----
+// Layout: header (u64 offsets) -> node table (guid, name, class, child list, clip list) -> element records.
+// An element is a 0x70-byte header (guid, template-node guid, ..., name/class/attr pointers) followed by a list of 32-byte
+// reflective attributes {u32 type, u32 flag, u64 name, u64 value, u64 hash}. An element's children are the child list of the
+// node whose guid equals the element's template guid, so one template can be instanced under several parents.
+const isREGUI=ab=>ab.byteLength>0x60&&new DataView(ab).getUint32(4,true)===0x52495547;
+function parseREGUI(ab){
+  const dv=new DataView(ab),u8=new Uint8Array(ab),N=u8.length;
+  const U32=o=>dv.getUint32(o,true),I32=o=>dv.getInt32(o,true),F32=o=>dv.getFloat32(o,true),U64=o=>U32(o)+U32(o+4)*4294967296;
+  const hex=o=>{let s='';for(let i=0;i<16;i++)s+=u8[o+i].toString(16).padStart(2,'0');return s;};
+  const ws=o=>{let e=o;while(e+1<N&&(u8[e]||u8[e+1]))e+=2;return new TextDecoder('utf-16le').decode(u8.subarray(o,e));};
+  const cs=o=>{let e=o;while(e<N&&u8[e])e++;return new TextDecoder().decode(u8.subarray(o,e));};
+  const fl=(o,n)=>{const a=[];for(let i=0;i<n;i++)a.push(F32(o+i*4));return a;};
+  const val=(t,b)=>{try{const v=U64(b);
+    switch(t){
+      case 5:case 6:case 7:return I32(b);
+      case 10:return dv.getFloat64(b,true);
+      case 13:case 32:return ws(v);
+      case 14:return cs(v);
+      case 21:case 31:return fl(v,2);
+      case 22:return fl(v,3);
+      case 27:case 28:case 43:return fl(v,4);
+      case 24:return [u8[v],u8[v+1],u8[v+2],u8[v+3]];
+      case 34:return null;
+      default:return U32(b);
+    }}catch(e){return null;}};
+  const nn=U64(0x40); if(nn>100000||U64(0x38)>=N) throw new Error('Unsupported GUIR layout');
+  const nodes=new Map();
+  for(let i=0;i<nn;i++){const p=U64(0x48+8*i),a=U64(p+0x20),c=U64(a),ch=[];for(let k=0;k<c&&k<5000;k++)ch.push(U64(a+8+8*k));nodes.set(hex(p),ch);}
+  const isEl=p=>{if(p+0x70>N)return false;const c=U64(p+0x38);return c>0&&c<N-8&&cs(c).startsWith('via.gui.');};
+  const els=new Map(),order=[];
+  const rd=(ptr,m)=>{const n=U64(ptr);for(let i=0;i<n&&i<1000;i++){const b=ptr+8+i*32;m.set(cs(U64(b+8)),val(U32(b),b+16));}return n;};
+  let p=U64(0x38);
+  while(isEl(p)&&order.length<100000){
+    const P=new Map(),B=new Map(); rd(U64(p+0x40),P); const bp=U64(p+0x50), n2=rd(bp,B);
+    if(!P.has('Visible')&&B.has('Visible')) P.set('Visible',B.get('Visible')); // state-bound default
+    els.set(p,{index:order.length,name:P.get('Name')||'',type:cs(U64(p+0x38)),P,kids:[],tmpl:hex(p+16),at:p});
+    order.push(p); p=bp+8+32*n2;
+  }
+  if(!order.length) throw new Error('No GUI elements found');
+  for(const e of els.values()) e.kids=(nodes.get(e.tmpl)||[]).map(o=>els.get(o)).filter(Boolean);
+  const root=els.get(order[0]), sc=root.P.get('ScreenSize');
+  const elements=order.map(o=>els.get(o)), textures=[], tid=new Map();
+  for(const e of elements){const u=e.P.get('UVSequence'); if(u&&!tid.has(u)){tid.set(u,textures.length+1);textures.push({index:textures.length,id:textures.length+1,meta:0,width:0,height:0,path:u,name:'',re:true});}}
+  return {header:{viewW:sc&&sc[0]>0?sc[0]:1920,viewH:sc&&sc[1]>0?sc[1]:1080,re:true,version:U32(0)},animations:[],sequences:[],objects:[],instances:[],textures,root,elements};
+}
+class ReDoc{
+  constructor(name,G){this.name=name;this.G=G;this.re=true;this.hidden=new Set();}
+  seqsOf(){return [];} animById(){return undefined;} instAnimTarget(){return null;} instancesPlaying(){return [];} seqLength(){return 0;} keyFrames(){return [];}
+  layerList(){const out=[],seen=new Set();const rec=(e,d)=>{if(seen.has(e.index)||d>64)return;seen.add(e.index);out.push({o:e,d});e.kids.forEach(k=>rec(k,d+1));};rec(this.G.root,0);return out;}
 }
 
 // ---- engine: animation evaluation + canvas renderer ----
@@ -464,10 +517,10 @@ class GuiDoc{
   }
 }
 
-const baseName=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(tex|rtex|png|dds|jpg|jpeg|webp)$/i,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'').toLowerCase(); // also strips download suffixes like __1_ or (1)
+const baseName=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(tex|rtex|png|dds|jpg|jpeg|webp|uvs)$/i,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'').toLowerCase(); // also strips download suffixes like __1_ or (1)
 function texKeys(tex){
   const b=baseName(tex.path), n=baseName(tex.name), ks=[b];
-  if(/_nomip$/.test(b)) ks.push(b.replace(/_nomip$/,'')); ks.push(n); return ks.filter(Boolean);
+  if(/_nomip$/.test(b)) ks.push(b.replace(/_nomip$/,'')); if(/^uv_/.test(b)) ks.push(b.replace(/^uv_/,'')); ks.push(n); return ks.filter(Boolean);
 }
 const GRAD_KEYS=['VertexColorLeft','VertexColorRight','VertexColorUp','VertexColorDown'];
 class Renderer{
@@ -522,6 +575,7 @@ class Renderer{
     while(c>=0&&c<G.objects.length&&guard++<=G.objects.length){ this.visit(doc,G.objects[c],anim,seqLocal,t,world,tint,ctx,items,stack,instPrio,depth+1); c=G.objects[c].next; }
   }
   render(ctx2d,doc,target,t,view,opts){
+    if(doc.re) return this.renderRE(ctx2d,doc,view,opts);
     const G=doc.G, vs={w:G.header.viewW,h:G.header.viewH};
     const C={states:[],bounds:null,missing:new Map(),boxes:[]}; const items=[];
     if(target.mode==='scene'){
@@ -542,6 +596,61 @@ class Renderer{
     items.sort((a,b)=>a.instPrio-b.instPrio||a.prio-b.prio||a.order-b.order);
     for(const it of items) this.drawItem(ctx2d,doc,it,view,opts,C);
     return C;
+  }
+  // RE Engine layout: Position / Rotation(Z) / Scale compose down the element tree, ColorScale and Visible inherit.
+  renderRE(ctx,doc,view,opts){
+    const C={states:[],bounds:null,missing:new Map(),boxes:[]};
+    const visit=(el,pm,tint,depth)=>{
+      if(depth>64) return; const P=el.P, vis=!(P.has('Visible')&&!P.get('Visible'));
+      C.states.push({obj:el,visible:vis}); if(!vis) return;
+      const pos=P.get('Position')||[0,0,0], sc=P.get('Scale')||[1,1,1], r=((P.get('Rotation')||[0,0,0])[2]||0)*DEG, c=Math.cos(r), s=Math.sin(r);
+      const w=concat({xx:c*sc[0],xy:s*sc[0],yx:-s*sc[1],yy:c*sc[1],tx:pos[0],ty:pos[1]},pm);
+      const cl=P.get('ColorScale'), t=cl?tint.map((v,i)=>v*(cl[i]==null?1:cl[i])):tint;
+      if(!doc.hidden.has(el.index)) this.drawRE(ctx,doc,el,w,t,view,opts,C);
+      [...el.kids].sort((a,b)=>(a.P.get('Priority')||0)-(b.P.get('Priority')||0)).forEach(k=>visit(k,w,t,depth+1));
+    };
+    visit(doc.G.root,ident(),[1,1,1,1],0);
+    return C;
+  }
+  drawRE(ctx,doc,el,w,tint,view,opts,C){
+    const P=el.P, T=el.type.replace('via.gui.',''), isText=T==='Text';
+    const sz=isText?P.get('RegionSize'):P.get('Size'); if(!sz||!(sz[0]&&sz[1])) return;
+    const col=P.get('Color')||[255,255,255,255];
+    const cp=String(P.get('ControlPoint')||'LeftTop'), hz=/^Center/.test(cp)?1:/^Right/.test(cp)?2:0, vt=/Top$/.test(cp)?0:/Bottom$/.test(cp)?2:1;
+    const cr=controlRect(hz|(vt<<2),sz[0],sz[1]);
+    const alpha=Math.max(0,Math.min(1,(col[3]/255)*tint[3])), rgb=[col[0]*tint[0],col[1]*tint[1],col[2]*tint[2]];
+    this.grow(C,w,cr[0],cr[1],cr[2],cr[3],{obj:el},alpha>0.003&&(!isText||opts.text!==false));
+    const smooth=!opts.pixelated, bt=String(P.get('BlendType')||'');
+    ctx.save(); this.setM(ctx,view,w);
+    ctx.imageSmoothingEnabled=smooth; ctx.imageSmoothingQuality='high'; ctx.globalAlpha=alpha;
+    ctx.globalCompositeOperation=/add/i.test(bt)?'lighter':/mul/i.test(bt)?'multiply':'source-over';
+    const lw=1/(view.k*Math.hypot(w.xx,w.xy)||1);
+    if(T==='Rect'){ ctx.fillStyle=`rgb(${rgb.map(Math.round)})`; ctx.fillRect(cr[0],cr[1],sz[0],sz[1]); }
+    else if(isText){
+      if(opts.text!==false){
+        const fs=(P.get('FontSize')||[24])[0], la=String(P.get('LetterAlignment')||'LeftTop');
+        const ha=/^Center/.test(la)?1:/^Right/.test(la)?2:0, vb=/Top$/.test(la)?'top':/Bottom$/.test(la)?'bottom':'middle';
+        ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle='rgba(90,160,255,0.10)'; ctx.fillRect(cr[0],cr[1],sz[0],sz[1]);
+        ctx.strokeStyle='rgba(120,185,255,0.55)'; ctx.lineWidth=lw; ctx.setLineDash([5*lw,4*lw]); ctx.strokeRect(cr[0],cr[1],sz[0],sz[1]); ctx.setLineDash([]);
+        ctx.font=`${fs}px "Noto Sans","Segoe UI",system-ui,sans-serif`; ctx.textBaseline=vb; ctx.textAlign=ha===1?'center':ha===2?'right':'left';
+        const tx=ha===1?cr[0]+sz[0]/2:ha===2?cr[2]:cr[0], ty=vb==='top'?cr[1]:vb==='bottom'?cr[3]:cr[1]+sz[1]/2;
+        ctx.fillStyle=`rgba(${rgb.map(Math.round)},${alpha})`; ctx.shadowColor='rgba(0,0,0,0.6)'; ctx.shadowBlur=2/view.k;
+        ctx.save(); ctx.beginPath(); ctx.rect(cr[0],cr[1],sz[0],sz[1]); ctx.clip(); ctx.fillText(P.get('Message')||'Sample text',tx,ty); ctx.restore();
+      }
+    } else {
+      const tx=doc.G.textures.find(x=>x.path===P.get('UVSequence')), img=tx?this.resolveTexture(doc,tx):null;
+      if(img){
+        const [r,g,b]=rgb.map(Math.round), src=(r<255||g<255||b<255)?this.tinted(img,0,0,img.width,img.height,r,g,b):img;
+        ctx.drawImage(src,cr[0],cr[1],sz[0],sz[1]);
+      } else {
+        if(tx) C.missing.set(tx.id,tx);
+        ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(cr[0],cr[1],sz[0],sz[1]);
+        ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=lw; ctx.setLineDash([4*lw,3*lw]); ctx.strokeRect(cr[0],cr[1],sz[0],sz[1]);
+      }
+    }
+    ctx.restore();
   }
   setM(ctx,view,m){ctx.setTransform(view.k*m.xx,view.k*m.xy,view.k*m.yx,view.k*m.yy,view.k*m.tx+view.ox,view.k*m.ty+view.oy);}
   // cb=false: keep the hover box but leave the item out of the content bounds (invisible / hidden placeholders)
@@ -739,36 +848,40 @@ const view={k:1,ox:0,oy:0}; const cv=$('cv'), cx=cv.getContext('2d'); let dpr=1,
 const el=(tag,props,...kids)=>{const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e;};
 const fileBase=n=>n.replace(/\.[^.]+$/,'');
 const safe=s=>String(s).replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'')||'x';
+function note(msg,kind){const s=$('ln');s.style.display='';s.className='status'+(kind?' '+kind:'');s.replaceChildren(el('span',{className:'dot'}),el('span',{textContent:msg}));}
 
 function addGui(name,buf){
-  try{const d=new GuiDoc(name,parseGUI(buf)); const i=docs.findIndex(x=>x.name===name); if(i>=0) docs[i]=d; else docs.push(d);
+  try{const d=isREGUI(buf)?new ReDoc(name,parseREGUI(buf)):new GuiDoc(name,parseGUI(buf)); const i=docs.findIndex(x=>x.name===name); if(i>=0) docs[i]=d; else docs.push(d);
     if(d.G.header.compact) $('fps').value=30; // 3DS-era GUIs tick at 30 fps
     return d;}
   catch(e){alert(name+': '+e.message);return null;}
 }
 function addImg(name,url){return new Promise(res=>{const im=new Image();im.onload=()=>{R.addImage(baseName(name),im);res();};im.onerror=res;im.src=url;});}
 async function loadFiles(files){
-  let first=null,imgs=false;
+  let first=null,imgs=false; $('ln').style.display='none';
   for(const f of files){
-    if(/\.gui$/i.test(f.name)){const d=addGui(f.name,await f.arrayBuffer()); first=first||d;}
-    else if(/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)){await addImg(f.name,URL.createObjectURL(f));imgs=true;}
+    if(/^image\//.test(f.type)||/\.(png|jpe?g|webp)$/i.test(f.name)){await addImg(f.name,URL.createObjectURL(f));imgs=true;continue;}
+    const b=await f.arrayBuffer(), mg=n=>b.byteLength>n+4?String.fromCharCode(...new Uint8Array(b,n,4)):'';
+    if(isREGUI(b)||/^GUI/.test(mg(0))||/\.gui$/i.test(f.name)){const d=addGui(f.name,b); first=first||d;}
+    else if(mg(4)==='TEAN') note(f.name+': TEAN tree-animation file ('+(b.byteLength>0x24?new DataView(b).getUint32(0x20,true):0)+' RSZ object) with no animation tracks, nothing to render. TEAN playback is not supported.','warn');
+    else note(f.name+': unrecognised file (expected a .gui / GUIR layout or an image).','err');
   }
   fillFiles(first||doc); if(imgs) refreshTex();
 }
 function fillFiles(sel){
   if(!docs.length) return;
-  $('pv').style.display=$('ex').style.display=''; $('docinfo').textContent=docs.length+' .gui file'+(docs.length>1?'s':'');
+  $('pv').style.display=$('ex').style.display=''; $('docinfo').textContent=docs.length+' GUI file'+(docs.length>1?'s':'');
   $('fs').replaceChildren(...docs.map((d,i)=>el('option',{value:i,textContent:d.name})));
   if(sel) $('fs').value=docs.indexOf(sel); pickDoc(); buildItems();
 }
 function pickDoc(){
   doc=docs[+$('fs').value]; if(!doc) return; const G=doc.G;
-  $('as').replaceChildren(...G.animations.map((a,i)=>el('option',{value:i,textContent:a.name})),el('option',{value:'scene',textContent:'* Scene (all instances)'}));
-  $('as').value=G.instances.length?'scene':'0'; pickAnim(true);
+  $('as').replaceChildren(...G.animations.map((a,i)=>el('option',{value:i,textContent:a.name})),el('option',{value:'scene',textContent:doc.re?'* Layout (RE Engine, default state)':'* Scene (all instances)'}));
+  $('as').value=(G.instances.length||doc.re)?'scene':'0'; pickAnim(true);
 }
 function pickAnim(reset){
   const v=$('as').value;
-  if(v==='scene'){ $('ss').replaceChildren(el('option',{textContent:'(each instance’s own)'})); $('ss').disabled=true; $('ps').disabled=true; }
+  if(v==='scene'){ $('ss').replaceChildren(el('option',{textContent:doc.re?'(static layout)':'(each instance’s own)'})); $('ss').disabled=true; $('ps').disabled=true; }
   else{
     const a=doc.G.animations[+v]; $('ss').disabled=false; $('ps').disabled=false;
     $('ss').replaceChildren(...doc.seqsOf(a).map((s,i)=>el('option',{value:i,textContent:s.name+(s.frameCount?' ('+s.frameCount+'f)':'')})));
@@ -792,6 +905,7 @@ const isAnimated=(d,tg)=>tLen(d,tg)>0&&tKeys(d,tg).size>1;
 function computeLen(){ len=tLen(doc,tgt); $('fr').max=len; $('fr').disabled=!len; if(t>len) t=0; }
 function ticks(){ $('ticks').replaceChildren(...[...tKeys(doc,tgt)].filter(k=>len&&k<=len).map(k=>el('i',{style:'left:'+(k/len*100)+'%'}))); }
 function animObjs(){
+  if(doc.re) return doc.layerList();
   const G=doc.G; const list=[], seen=new Set();
   const walk=(a)=>{let g=0;const rec=(i,d)=>{while(i>=0&&i<G.objects.length&&!seen.has(i)&&g++<99999){seen.add(i);const o=G.objects[i];list.push({o,d});rec(o.child,d+1); i=o.next;}}; rec(a.rootObject,0);};
   if(tgt.mode==='scene') G.animations.forEach(walk); else walk(tgt.anim); return list;
@@ -799,7 +913,7 @@ function animObjs(){
 function buildLayers(){
   layerRows=animObjs().map(({o,d})=>{
     const cb=el('input',{type:'checkbox',checked:!doc.hidden.has(o.index),onchange:()=>{cb.checked?doc.hidden.delete(o.index):doc.hidden.add(o.index);}});
-    const r=el('div',{className:'row',onmouseenter:()=>hov=o.index,onmouseleave:()=>hov=-1,title:o.type},cb,el('span',{className:'n',style:'padding-left:'+d*10+'px',textContent:o.name}),el('small',{textContent:o.type.replace('cGUIObj','')}));
+    const r=el('div',{className:'row',onmouseenter:()=>hov=o.index,onmouseleave:()=>hov=-1,title:o.type},cb,el('span',{className:'n',style:'padding-left:'+d*10+'px',textContent:o.name}),el('small',{textContent:o.type.replace('cGUIObj','').replace('via.gui.','')}));
     return {o,r};});
   $('ly').replaceChildren(...layerRows.map(x=>x.r));
 }
@@ -808,7 +922,7 @@ function refreshTex(){
   const rows=doc.G.textures.map(tx=>{
     const im=R.resolveTexture(doc,tx);
     const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex=tx;$('fm').click();}});
-    const dims=tx.synthetic?'id '+tx.id+', not stored in .gui':tx.width+'×'+tx.height;
+    const dims=tx.re?'UV sequence, image is stretched':tx.synthetic?'id '+tx.id+', not stored in .gui':tx.width+'×'+tx.height;
     return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(baseName(tx.path)||tx.name)+' ('+dims+')'}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
   $('tx').replaceChildren(...(rows.length?rows:[el('div',{className:'hint',textContent:'This file uses no textures.'})]));
 }
@@ -844,7 +958,7 @@ function draw(now){
   if(now-(draw.lt||0)>150){draw.lt=now; const vis=new Map(lastC.states.map(s=>[s.obj.index,s.visible]));
     layerRows.forEach(x=>x.r.classList.toggle('dim',vis.get(x.o.index)!==true));
     const miss=[...lastC.missing.values()].map(x=>baseName(x.path));
-    $('info').textContent=(tgt.mode==='scene'?'Scene: all instances at their own sequences':'Animation '+tgt.anim.name+' · '+doc.seqsOf(tgt.anim)[tgt.seqLocal].name+(tgt.inst>=0?' · placed via instance '+doc.G.instances[tgt.inst].name:''))+(miss.length?' · missing texture: '+miss.join(', ')+' (placeholder boxes shown)':'');}
+    $('info').textContent=(doc.re?'RE Engine GUI layout · default state (CLIP animations not played)':tgt.mode==='scene'?'Scene: all instances at their own sequences':'Animation '+tgt.anim.name+' · '+doc.seqsOf(tgt.anim)[tgt.seqLocal].name+(tgt.inst>=0?' · placed via instance '+doc.G.instances[tgt.inst].name:''))+(miss.length?' · missing texture: '+miss.join(', ')+' (placeholder boxes shown)':'');}
 }
 
 // ---- export ----
@@ -882,7 +996,7 @@ async function runItem(it,x,miss,say){
 function say(msg,kind){const s=$('xst');s.style.display='';s.className='status'+(kind?' '+kind:'');s.innerHTML='<span class="dot"></span><span></span>';s.lastChild.textContent=msg;}
 function missNote(m){return m.size?' · missing textures drawn as placeholders: '+[...m].join(', '):'';}
 function curItem(forceStill){
-  const lbl=tgt.mode==='scene'?'scene':tgt.anim.name+'_'+doc.seqsOf(tgt.anim)[tgt.seqLocal].name;
+  const lbl=tgt.mode==='scene'?(doc.re?'layout':'scene'):tgt.anim.name+'_'+doc.seqsOf(tgt.anim)[tgt.seqLocal].name;
   return {doc,tg:tgt,len,t,animated:forceStill?false:isAnimated(doc,tgt),file:safe(fileBase(doc.name))+'_'+safe(lbl)};
 }
 async function guard(fn){ ['xpng','xwebp','xfr','xzip'].forEach(i=>$(i).disabled=true);
@@ -907,7 +1021,7 @@ function buildItems(){
     const add=(ai,sl,label)=>{const tg=mkTarget(d,ai,sl,place),l=tLen(d,tg);
       items.push({key:items.length,doc:d,tg,len:l,animated:l>0&&tKeys(d,tg).size>1,file:safe(fileBase(d.name))+'_'+safe(label),label:d.name+' › '+label,sel:false});};
     d.G.animations.forEach((a,ai)=>d.seqsOf(a).forEach((s,si)=>add(ai,si,a.name+'_'+s.name)));
-    if(d.G.instances.some((_,i)=>{const g=d.instAnimTarget(i);return g&&g.anim;})) add('scene',0,'scene');
+    if(d.re||d.G.instances.some((_,i)=>{const g=d.instAnimTarget(i);return g&&g.anim;})) add('scene',0,d.re?'layout':'scene');
   }
   $('icount').textContent=items.length+' sequences · '+items.filter(i=>i.animated).length+' animated';
   $('items').replaceChildren(...items.map(it=>{
