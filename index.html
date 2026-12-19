@@ -148,7 +148,7 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 <div class="status" id="xst" style="display:none"></div>
 </div>
 
-<p class="foot">Parsing and animation evaluation follow the MT Framework <code>cGUI</code> binary layout. Animation timing is evaluated from the key tables; EASEIN / EASEOUT curves are approximations, and text objects are drawn as placeholders in the preview only (never in exports).</p>
+<p class="foot">Parsing and animation evaluation follow the MT Framework <code>cGUI</code> binary layout. Animation timing is evaluated from the key tables; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip (no perspective); child animations restart whenever their <code>ChildSequenceId</code> changes and wait for <code>ChildAnimPlay</code>. Text objects are drawn as placeholders in the preview only (never in exports).</p>
 </div>
 
 <script>
@@ -320,6 +320,10 @@ function composeTransform(P,parent){
   if(!P.has('PosX')) return parent;
   const px=P.get('PosX')||0, py=P.get('PosY')||0;
   let rot=0; if(P.has('Rotation')) rot=P.get('Rotation'); else if(P.has('RotationZ')) rot=P.get('RotationZ');
+  // RotationY / RotationX turn the object about its own Y / X axis. Without perspective that is a flat squash by cos(angle)
+  // (it flips the sprite past 90°), applied before the Z rotation.
+  const ryv=P.has('RotationY')?(P.get('RotationY')||0):0, rxv=P.has('RotationX')?(P.get('RotationX')||0):0;
+  const cyaw=ryv?Math.cos(ryv*DEG):1, cpit=rxv?Math.cos(rxv*DEG):1;
   const sx=P.has('SclX')?P.get('SclX'):1, sy=P.has('SclY')?P.get('SclY'):1;
   const refPos=P.has('ReferencePosition')?!!P.get('ReferencePosition'):true;
   const refRot=P.has('ReferenceRotation')?!!P.get('ReferenceRotation'):true;
@@ -332,7 +336,7 @@ function composeTransform(P,parent){
     if(psy>=EPS){ref.yx=parent.yx/psy;ref.yy=parent.yy/psy;} else {ref.yx=parent.yx;ref.yy=parent.yy;}
   }
   const toPos=t=>t===1||t===3, toSize=t=>t===2||t===3;
-  const szx=(toSize(rsx)?psx:1)*sx, szy=(toSize(rsy)?psy:1)*sy;
+  const szx=(toSize(rsx)?psx:1)*sx*cyaw, szy=(toSize(rsy)?psy:1)*sy*cpit;
   const pcx=toPos(rsx)?psx:1, pcy=toPos(rsy)?psy:1;
   const c=Math.cos(rot*DEG), s=Math.sin(rot*DEG);
   const local={xx:c*szx,xy:s*szx,yx:-s*szy,yy:c*szy,tx:px*pcx,ty:py*pcy};
@@ -408,6 +412,20 @@ class GuiDoc{
     }
     return P;
   }
+  // Local clock of a child animation. The child starts from frame 0 whenever its ChildSequenceId key switches to a different
+  // sequence, and (if ChildAnimPlay is keyed) only starts running once ChildAnimPlay turns on. With no keys it runs from frame 0.
+  childTime(obj,seqLocal,t,P){
+    const G=this.G, os=G.objSeqs[obj.objSeqIndex+seqLocal]; let start=0;
+    if(os) for(let k=0;k<os.paramNum;k++){
+      const p=G.params[os.paramIndex+k]; if(!p||(p.name!=='ChildSequenceId'&&p.name!=='ChildAnimPlay')||!p.values.length) continue;
+      let i=0; for(let q=0;q<p.values.length;q++){ if(G.keys[p.keyIndex+q].frame<=t) i=q; else break; }
+      if(p.name==='ChildAnimPlay'&&!p.values[i]) continue;
+      while(i>0&&p.values[i-1]===p.values[i]) i--;
+      if(i>0) start=Math.max(start,G.keys[p.keyIndex+i].frame);
+    }
+    if(P.has('ChildAnimPlay')&&!P.get('ChildAnimPlay')) return 0;
+    return Math.max(0,t-start);
+  }
   instParams(i){return this.baseMap(this.G.instances[i]);}
   instAnimTarget(i){
     const P=this.instParams(i); const inst=this.G.instances[i];
@@ -446,11 +464,12 @@ class GuiDoc{
   }
 }
 
-const baseName=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(tex|rtex|png|dds|jpg|jpeg|webp)$/i,'').toLowerCase();
+const baseName=s=>String(s||'').split(/[\\/]/).pop().replace(/\.(tex|rtex|png|dds|jpg|jpeg|webp)$/i,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'').toLowerCase(); // also strips download suffixes like __1_ or (1)
 function texKeys(tex){
   const b=baseName(tex.path), n=baseName(tex.name), ks=[b];
   if(/_nomip$/.test(b)) ks.push(b.replace(/_nomip$/,'')); ks.push(n); return ks.filter(Boolean);
 }
+const GRAD_KEYS=['VertexColorLeft','VertexColorRight','VertexColorUp','VertexColorDown'];
 class Renderer{
   constructor(makeCanvas){this.makeCanvas=makeCanvas;this.images=new Map();this.manual=new Map();this._tint=new Map();this._bake=new Map();this._imgId=0;}
   addImage(key,img){img.__id=++this._imgId; this.images.set(key.toLowerCase(),img); this._tint.clear(); this._bake.clear();}
@@ -493,7 +512,8 @@ class Renderer{
         const ca=doc.animById(e.animationId); if(!ca||stack.includes(ca.id)) break;
         const seqs=doc.seqsOf(ca); const wanted=P.has('ChildSequenceId')?P.get('ChildSequenceId'):seqs[0]?.id;
         let sl=seqs.findIndex(s=>s.id===wanted); if(sl<0) sl=0;
-        stack.push(ca.id); this.collectAnim(doc,ca,sl,t,world,tint,ctx,items,stack,instPrio,depth+1); stack.pop();
+        const ct=doc.childTime(obj,seqLocal,t,P);
+        stack.push(ca.id); this.collectAnim(doc,ca,sl,ct,world,tint,ctx,items,stack,instPrio,depth+1); stack.pop();
       } break;
       case 'cGUIObjRoot': case 'cGUIObjNull': case 'cGUIObjHitRect': case 'cGUIObjColorAdjust': break;
       default: if(P.has('FontSize')) mk('text'); break;
@@ -546,6 +566,23 @@ class Renderer{
     ctx.drawImage(src,ssx,ssy,ssw,ssh,-dw/2,-dh/2,dw,dh);
     ctx.restore();
   }
+  // Quads with VertexColorLeft/Right (horizontal) and/or VertexColorUp/Down (vertical) edge colours: rendered via a
+  // temporary canvas, colour gradient multiplied in, then the alpha gradient applied.
+  drawGradientQuad(ctx,world,view,P,cr,sz,rgb,smooth,paint){
+    const s=Math.max(0.25,Math.min(4,view.k*Math.hypot(world.xx,world.xy)||1));
+    const tw=Math.max(1,Math.ceil(sz[0]*s)), th=Math.max(1,Math.ceil(sz[1]*s));
+    const tc=this.makeCanvas(tw,th), tg=tc.getContext('2d'); tg.imageSmoothingEnabled=smooth; tg.imageSmoothingQuality='high';
+    paint(tg,[0,0,tw,th],rgb);
+    const W=[255,255,255,255], rgbs=c=>`rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`, rgba=c=>`rgba(255,255,255,${Math.max(0,Math.min(1,c[3]/255))})`;
+    const edges=[];
+    if(P.has('VertexColorLeft')||P.has('VertexColorRight')) edges.push([P.get('VertexColorLeft')||W,P.get('VertexColorRight')||W,0,0,tw,0]);
+    if(P.has('VertexColorUp')||P.has('VertexColorDown')) edges.push([P.get('VertexColorUp')||W,P.get('VertexColorDown')||W,0,0,0,th]);
+    tg.globalCompositeOperation='multiply';
+    for(const [a,b,x0,y0,x1,y1] of edges){const g=tg.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,rgbs(a)); g.addColorStop(1,rgbs(b)); tg.fillStyle=g; tg.fillRect(0,0,tw,th);}
+    tg.globalCompositeOperation='destination-in'; paint(tg,[0,0,tw,th],[255,255,255]); // restore the sprite's own alpha shape
+    for(const [a,b,x0,y0,x1,y1] of edges){const g=tg.createLinearGradient(x0,y0,x1,y1); g.addColorStop(0,rgba(a)); g.addColorStop(1,rgba(b)); tg.fillStyle=g; tg.fillRect(0,0,tw,th);}
+    ctx.drawImage(tc,0,0,tw,th,cr[0],cr[1],sz[0],sz[1]);
+  }
   drawItem(ctx,doc,it,view,opts,C){
     const {P,world,obj}=it, G=doc.G;
     const col=P.get('VertexColor')||P.get('Color')||[255,255,255,255];
@@ -575,9 +612,14 @@ class Renderer{
       if(sz[0]&&sz[1]&&(!isTex||tex)){
         const cr=controlRect(P.get('ControlPoint')||0,sz[0],sz[1]);
         this.grow(C,world,cr[0],cr[1],cr[2],cr[3],it,cb);
+        const tiling=isTex?(P.get('Tiling')||0):0;
+        const grad=GRAD_KEYS.some(k=>P.has(k))&&!tiling;
         if(isTex&&!img){ missing(tex); placeholder(cr); }
+        else if(grad){
+          const paint=isTex?(g,d,c)=>this.drawSprite(g,img,tex,rect,d,c,it,view,smooth):(g,d,c)=>{g.fillStyle=`rgb(${c.map(Math.round)})`;g.fillRect(d[0],d[1],d[2]-d[0],d[3]-d[1]);};
+          this.drawGradientQuad(ctx,world,view,P,cr,sz,rgb,smooth,paint);
+        }
         else if(isTex){
-          const tiling=P.get('Tiling')||0;
           if(tiling){
             const tw2=Math.max(Math.abs(rect[2]-rect[0]),1),th2=Math.max(Math.abs(rect[3]-rect[1]),1);
             const nx=Math.min(Math.ceil(sz[0]/tw2),200),ny=Math.min(Math.ceil(sz[1]/th2),200);
