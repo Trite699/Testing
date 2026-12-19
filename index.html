@@ -735,8 +735,8 @@ function parseGuiR(ab){
       const o=b+nodeO+i*40,np=U16(o+2),ps=U32(o+0x20),tracks=new Map();
       for(let j=0;j<np;j++){
         const p=props[ps+j]; if(!p) continue;
-        if(p.t===1||p.t===10){const l=leaf(p); if(l) tracks.set(p.name,l);}
-        else if(p.t===13){const cp=props[p.start]; const l=cp&&leaf(cp); if(l) tracks.set(p.name,l);}
+        // FIX: string (type 13) tracks keep their keys directly (start = key index), not in a child property
+        if(p.t===1||p.t===10||p.t===13){const l=leaf(p); if(l) tracks.set(p.name,l);}
         else {
           const comps=new Map();
           for(let c=0;c<p.cnt;c++){
@@ -1082,7 +1082,8 @@ function parseUvs(ab){
   const n=U32(0x0c),po=U32(0x28),to=U32(0x30),rects=[];
   for(let i=0;i<n&&po+i*32+32<=ab.byteLength;i++){
     const o=po+i*32;
-    rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20)]);
+    // FIX: 5th value is the per-sprite flip/rotate flag stored at the start of each 32-byte entry (4 = flip X)
+    rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20),U32(o)]);
   }
   let e=to; while(e+1<ab.byteLength&&(u8[e]||u8[e+1])) e+=2;
   return {rects,tex:new TextDecoder('utf-16le').decode(u8.subarray(to,e))};
