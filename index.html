@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GUI Viewer &amp; Exporter (MT Framework + RE Engine)</title>
+<title>GUI Viewer &amp; Exporter (MT Framework + RE Engine[WIP])</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -88,7 +88,7 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 <label class="drop" id="dz">
 <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
 <span class="drop-label">Click or drop GUI file(s) and texture images</span>
-<span class="drop-hint">GUI files are detected by content, so any name works (<b>.gui</b>, <b>sys_window_gui.620035</b>, …). MT textures are matched by file name (e.g. <b>window.png</b>, <b>texture_10.png</b>). RE Engine sprites need <code>.uvs</code>/<code>.tex</code> data and are drawn as placeholders.</span>
+<span class="drop-hint">GUI files are detected by content, so any name works (<b>.gui</b>, <b>sys_window_gui.620035</b>, …). MT textures are matched by file name (e.g. <b>window.png</b>, <b>texture_10.png</b>). RE Engine sprites use <code>.uvs</code> + atlas PNGs (or draw as placeholders if missing).</span>
 <input type="file" id="fi" multiple>
 </label>
 <div id="tx" style="margin-top:8px"></div>
@@ -148,7 +148,7 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 <div class="status" id="xst" style="display:none"></div>
 </div>
 
-<p class="foot">MT Framework parsing follows the <code>cGUI</code> binary layout; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip; child animations restart whenever their <code>ChildSequenceId</code> changes. <b>RE Engine (GUIR):</b> the element tree is built by following container references; a state (DEFAULT, FADE_IN, POS_3…) applies the matching CLIP of every container that has it. Supported tracks are Visible and the x/y/z(w) components of Position, Scale, Rotation, ColorScale and Color, interpolated linearly; enum tracks (PlayState etc.), ParamSetters, easing flags, <code>.tean</code> text animations and the sprite/texture data (<code>.uvs</code>, <code>.tex</code>) are not decoded, so sprites are labelled placeholders (Rect elements are drawn solid). Text objects are placeholders in the preview only (never in exports).</p>
+<p class="foot">MT Framework parsing follows the <code>cGUI</code> binary layout; EASEIN / EASEOUT curves are approximations; <code>RotationY</code>/<code>RotationX</code> are drawn as a flat flip; child animations restart whenever their <code>ChildSequenceId</code> changes. <b>RE Engine (GUIR):</b> the element tree is built by following container references; a state (DEFAULT, FADE_IN, POS_3…) applies the matching CLIP of every container that has it. Supported tracks are Visible and the x/y/z(w) components of Position, Scale, Rotation, ColorScale and Color, interpolated linearly; enum tracks (PlayState etc.), ParamSetters, easing flags, and <code>.tean</code> text animations are not decoded. Text objects are placeholders in the preview only (never in exports).</p>
 </div>
 
 <script>
@@ -702,21 +702,25 @@ function parseGuiR(ab){
     for(let i=0;i<n&&i<4096;i++){const a=ap+8+i*32; if(!ok(a,32)) break; attrs.set(astr(U64(a+8)),{t:U32(a),off:a+16});}
     return {off:p,id:guid(p),ref:guid(p+16),name:wstr(U64(p+0x30)),type:astr(U64(p+0x38)),attrs,ex1:U64(p+0x60),_v:new Map()};
   };
-  // CLIP v62: 0x70-byte header, 0x28-byte nodes, 0x38-byte properties, 0x20-byte keys; vector properties (Position, Scale, ...) own child tracks x/y/z/w
+  // CLIP v62: 0x70-byte header, 0x28-byte nodes, 0x38-byte properties, 0x20-byte keys; vector properties own child tracks x/y/z/w
   const parseClip=b=>{
     if(!ok(b,0x70)||U32(b)!==0x50494c43) return null;
-    const fr=F32(b+8),nN=U32(b+12),nP=U32(b+16),nK=U32(b+20),nodeO=U64(b+24),propO=U64(b+32),keyO=U64(b+40),ascO=U64(b+48);
+    const fr=F32(b+8),nN=U32(b+12),nP=U32(b+16),nK=U32(b+20);
+    const nodeO=U64(b+0x18),propO=U64(b+0x20),keyO=U64(b+0x28),ascO=U64(b+0x50),uniO=U64(b+0x58);
     if(nN>4096||nP>65536||nK>262144||!ok(b+keyO,nK*32)) return null;
-    const props=[]; let ascLen=0;
-    for(let i=0;i<nP;i++){const o=b+propO+i*56,no=U32(o+0x10),nm=astr(b+ascO+no); ascLen=Math.max(ascLen,no+nm.length+1); props.push({t:u8[o+0x2d],name:nm,start:U32(o+0x20),cnt:U16(o+0x28)});}
-    // UTF-16 node names follow the ASCII property names (16-byte aligned); node name offsets count UTF-16 code units
-    const okNames=u=>{for(let i=0;i<nN;i++){const nm=wstr(b+u+U32(b+nodeO+i*40+0x10)*2); if(!/^[\w\-. ]*$/.test(nm)||(!nm&&i===0)) return false;} return true;};
-    let uniO=ascO+((ascLen+15)&~15);
-    for(let k=0;k<12&&!okNames(uniO);k++) uniO+=16;
+    const props=[];
+    for(let i=0;i<nP;i++){
+      const o=b+propO+i*56,no=U32(o+0x10),nm=astr(b+ascO+no);
+      props.push({t:u8[o+0x2d],name:nm,start:U32(o+0x20),cnt:U16(o+0x28)});
+    }
     const frames=new Set(); let maxF=0;
     const leaf=p=>{
       if(p.t!==1&&p.t!==10) return null; const ks=[];
-      for(let k=0;k<p.cnt&&p.start+k<nK;k++){const ko=b+keyO+(p.start+k)*32,f=F32(ko); frames.add(f); if(f>maxF) maxF=f; ks.push({f,v:p.t===1?U32(ko+16)!==0:F64(ko+16)});}
+      for(let k=0;k<p.cnt&&p.start+k<nK;k++){
+        const ko=b+keyO+(p.start+k)*32,f=F32(ko);
+        frames.add(f); if(f>maxF) maxF=f;
+        ks.push({f,v:p.t===1?U32(ko+16)!==0:F64(ko+16)});
+      }
       ks.sort((a,c)=>a.f-c.f); return {t:p.t,ks};
     };
     const nodes=[];
@@ -727,7 +731,10 @@ function parseGuiR(ab){
         if(p.t===1||p.t===10){const l=leaf(p); if(l) tracks.set(p.name,l);}
         else if(p.t!==13){
           const comps=new Map();
-          for(let c=0;c<p.cnt;c++){const cp=props[p.start+c]; if(cp&&RE_VEC[cp.name]!==undefined){const l=leaf(cp); if(l) comps.set(cp.name,l);}}
+          for(let c=0;c<p.cnt;c++){
+            const cp=props[p.start+c];
+            if(cp&&RE_VEC[cp.name]!==undefined){const l=leaf(cp); if(l) comps.set(cp.name,l);}
+          }
           if(comps.size) tracks.set(p.name,{vec:comps});
         }
       }
@@ -753,15 +760,17 @@ function parseGuiR(ab){
   const nc=U64(0x40),containers=[],byGuid=new Map();
   if(nc>65536) throw new Error('Corrupt GUIR container table');
   for(let i=0;i<nc;i++){
-    const c=U64(0x48+i*8),A=U64(c+0x20),B=U64(c+0x28),cnt=U64(A),els=[];
-    for(let k=0;k<cnt&&k<4096;k++) els.push(parseEl(U64(A+8+k*8)));
-    const states=[],ns=U32(B+4);
-    for(let k=0;k<ns&&k<64;k++){const sp=U64(B+8+k*8); states.push({name:wstr(U64(sp+0x18)),clip:parseClip(sp+0x28)});}
+    const c=U64(0x48+i*8); if(!ok(c,0x30)) continue;
+    const A=U64(c+0x20),B=U64(c+0x28),cnt=ok(A,8)?U64(A):0,els=[];
+    for(let k=0;k<cnt&&k<4096;k++){const ep=U64(A+8+k*8); if(ok(ep,0x48)) els.push(parseEl(ep));}
+    const states=[],ns=ok(B,8)?U32(B+4):0;
+    for(let k=0;k<ns&&k<64;k++){const sp=U64(B+8+k*8); if(ok(sp,0x28)) states.push({name:wstr(U64(sp+0x18)),clip:parseClip(sp+0x28)});}
     const C={index:i,guid:guid(c),name:wstr(U64(c+0x10)),type:astr(U64(c+0x18)),els,states};
     containers.push(C); byGuid.set(C.guid,C);
   }
-  const view=parseEl(U64(0x38)),sz=view.attrs.has('ScreenSize')?val(view.attrs.get('ScreenSize').t,view.attrs.get('ScreenSize').off):null;
-  const fps=view.attrs.has('BaseFps')?val(10,view.attrs.get('BaseFps').off):30;
+  const viewOff=U64(0x38),view=ok(viewOff,0x48)?parseEl(viewOff):null;
+  const sz=view&&view.attrs.has('ScreenSize')?val(view.attrs.get('ScreenSize').t,view.attrs.get('ScreenSize').off):null;
+  const fps=view&&view.attrs.has('BaseFps')?val(10,view.attrs.get('BaseFps').off):30;
   return {version:U32(0),viewW:sz?sz[0]:1920,viewH:sz?sz[1]:1080,baseFps:fps>0?fps:30,containers,byGuid,val,U32,F32};
 }
 const reTrack=(tr,f)=>{
@@ -880,22 +889,31 @@ class ReDoc{
         ctx.save(); ctx.beginPath(); ctx.rect(r[0],r[1],w,h); ctx.clip();
         msg.forEach((l,i)=>ctx.fillText(l,al===1?r[0]+w/2:al===2?r[2]:r[0],r[1]+i*fs*1.25)); ctx.restore();
       }
-    } else { // Texture / Scale9Grid / TextureSet: needs the external .uvs + .tex resources, so shown as a labelled placeholder
+    } else {
       const sz=this.val(el,'Size')||this.val(el,'RegionSize')||[0,0];
       if(sz[0]>0&&sz[1]>0){
-        const img=this.image(this.val(el,'UVSequence')||'');
+        const uvPath=this.val(el,'UVSequence')||'';
+        const img=this.image(uvPath);
         const r=reCtrl(this.val(el,'ControlPoint'),sz[0],sz[1]); grow(r,cb&&(opts.text!==false||!!img));
-        if(img){ // crop comes from the loaded .uvs; without one the whole image is stretched
-          const uv=this.uvs(this.val(el,'UVSequence')||''),q=uv&&uv.rects[this.pattern(el)];
+        if(img){
+          const uv=this.uvs(uvPath),q=uv&&uv.rects[this.pattern(el)];
           ctx.globalAlpha=alpha; ctx.imageSmoothingEnabled=!opts.pixelated;
-          if(q){const sx=Math.min(q[0],q[2])*img.width,sy=Math.min(q[1],q[3])*img.height,sw=Math.abs(q[2]-q[0])*img.width,sh=Math.abs(q[3]-q[1])*img.height;
-            ctx.save(); ctx.translate(r[0]+sz[0]/2,r[1]+sz[1]/2); ctx.scale(q[2]<q[0]?-1:1,q[3]<q[1]?-1:1); ctx.drawImage(img,sx,sy,sw,sh,-sz[0]/2,-sz[1]/2,sz[0],sz[1]); ctx.restore();}
-          else ctx.drawImage(img,r[0],r[1],sz[0],sz[1]);
-        } else if(opts.text!==false){
-          ctx.globalAlpha=Math.max(0.35,alpha); ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(r[0],r[1],sz[0],sz[1]);
-          ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=lw; ctx.setLineDash([4*lw,3*lw]); ctx.strokeRect(r[0],r[1],sz[0],sz[1]); ctx.setLineDash([]);
-          ctx.fillStyle='rgba(255,150,180,0.95)'; ctx.font=Math.max(9,Math.min(14,sz[1]*0.5))+'px system-ui,sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='center';
-          ctx.save(); ctx.beginPath(); ctx.rect(r[0],r[1],sz[0],sz[1]); ctx.clip(); ctx.fillText(n.name,r[0]+sz[0]/2,r[1]+sz[1]/2); ctx.restore();
+          const sx=q?Math.min(q[0],q[2])*img.width:0, sy=q?Math.min(q[1],q[3])*img.height:0;
+          const sw=q?Math.abs(q[2]-q[0])*img.width:img.width, sh=q?Math.abs(q[3]-q[1])*img.height:img.height;
+          let src=img,ssx=sx,ssy=sy,ssw=sw,ssh=sh;
+          if(rgb[0]<255||rgb[1]<255||rgb[2]<255){src=R.tinted(img,sx,sy,sw,sh,rgb[0],rgb[1],rgb[2]);ssx=0;ssy=0;ssw=src.width;ssh=src.height;}
+          ctx.save(); ctx.translate(r[0]+sz[0]/2,r[1]+sz[1]/2);
+          if(q) ctx.scale(q[2]<q[0]?-1:1,q[3]<q[1]?-1:1);
+          ctx.drawImage(src,ssx,ssy,ssw,ssh,-sz[0]/2,-sz[1]/2,sz[0],sz[1]);
+          ctx.restore();
+        } else {
+          if(uvPath) C.missing.set(uvPath,{path:uvPath});
+          if(opts.text!==false){
+            ctx.globalAlpha=Math.max(0.35,alpha); ctx.fillStyle='rgba(255,70,120,0.18)'; ctx.fillRect(r[0],r[1],sz[0],sz[1]);
+            ctx.strokeStyle='rgba(255,70,120,0.85)'; ctx.lineWidth=lw; ctx.setLineDash([4*lw,3*lw]); ctx.strokeRect(r[0],r[1],sz[0],sz[1]); ctx.setLineDash([]);
+            ctx.fillStyle='rgba(255,150,180,0.95)'; ctx.font=Math.max(9,Math.min(14,sz[1]*0.5))+'px system-ui,sans-serif'; ctx.textBaseline='middle'; ctx.textAlign='center';
+            ctx.save(); ctx.beginPath(); ctx.rect(r[0],r[1],sz[0],sz[1]); ctx.clip(); ctx.fillText(n.name,r[0]+sz[0]/2,r[1]+sz[1]/2); ctx.restore();
+          }
         }
       }
     }
@@ -955,13 +973,16 @@ function muxWebp(parts,w,h,dur,loop){
 const $=id=>document.getElementById(id);
 const R=new Renderer((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
 R.uvs=new Map();
-const uvKey=s=>String(s||'').split(/[\\/]/).pop().toLowerCase().replace(/[._]uvs(\.\d+)?$/,'');
-// .uvs ("UVS."): 24-byte header fields, texture path (UTF-16) and 0x20-byte pattern records at 0x68 (normalised u0,v0,u1,v1 at +8)
+const uvKey=s=>String(s||'').split(/[\\/]/).pop().toLowerCase().replace(/[._]uvs(\.\d+)?$/,'').replace(/(__\d+_|\s*\(\d+\)|_copy\d*)$/i,'');
+// .uvs ("UVS."): patternCount at 0x0C, patternTableOffset at 0x28, stringTableOffset at 0x30
 function parseUvs(ab){
   const dv=new DataView(ab),u8=new Uint8Array(ab),U32=o=>dv.getUint32(o,true),F32=o=>dv.getFloat32(o,true);
   if(ab.byteLength<0x70||U32(0)!==0x5556532e) return null;
-  const n=U32(0x60),to=U32(0x30),rects=[];
-  for(let i=0;i<n&&0x68+i*32+32<=ab.byteLength;i++){const o=0x68+i*32; rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20)]);}
+  const n=U32(0x0c),po=U32(0x28),to=U32(0x30),rects=[];
+  for(let i=0;i<n&&po+i*32+32<=ab.byteLength;i++){
+    const o=po+i*32;
+    rects.push([F32(o+8),F32(o+12),F32(o+16),F32(o+20)]);
+  }
   let e=to; while(e+1<ab.byteLength&&(u8[e]||u8[e+1])) e+=2;
   return {rects,tex:new TextDecoder('utf-16le').decode(u8.subarray(to,e))};
 }
@@ -1052,7 +1073,7 @@ function refreshTex(){
       const im=doc.image(tx.path);
       const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex={re:true,path:tx.path};$('fm').click();}});
       return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(doc.uvs(tx.path)?baseName(doc.uvs(tx.path).tex):baseName(tx.path))+' ← '+tx.path.split('/').pop()+(doc.uvs(tx.path)?' (.uvs loaded)':' (.uvs not loaded)')}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
-    $('tx').replaceChildren(...rows,el('div',{className:'hint',textContent:'Drop the .uvs file (e.g. uv_window_uvs.8) together with the atlas PNG named after the texture it lists (e.g. window_IML4.png), or use Load… on a row. Without the .uvs, the image is stretched whole into each sprite.'}));
+    $('tx').replaceChildren(...rows,el('div',{className:'hint',textContent:'Drop the .uvs file (e.g. uv_window.uvs.8) together with the atlas PNG named after the texture it lists (e.g. window_IML4.png), or use Load… on a row. Without the .uvs, the image is stretched whole into each sprite.'}));
     return; }
   const rows=doc.G.textures.map(tx=>{
     const im=R.resolveTexture(doc,tx);
