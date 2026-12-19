@@ -81,14 +81,14 @@ details{margin-top:10px;font-size:12px;}summary{cursor:pointer;color:var(--text-
 <body>
 <div class="wrap">
 <h1>MT Framework GUI Viewer &amp; Exporter</h1>
-<p class="sub">Load binary <code>.gui</code> files and their textures, preview every animation and sequence, then export stills as PNG and animated sequences as animated WebP at their native size. Everything runs in your browser.</p>
+<p class="sub">Load binary <code>.gui</code> files and their textures, preview every animation and sequence, then export stills as PNG and animated sequences as animated WebP at their native size. Everything runs in your browser. Supports the 64-bit layout and the compact 32-bit (3DS-style, v0x21b12) layout.</p>
 
 <div class="card">
 <div class="card-title">Load files <span class="card-title-right" id="docinfo"></span></div>
 <label class="drop" id="dz">
 <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
 <span class="drop-label">Click or drop .gui file(s) and texture images</span>
-<span class="drop-hint">Textures are matched by file name (e.g. <b>window.png</b> for <b>…\tex\window</b>); PNG, WebP and JPG work</span>
+<span class="drop-hint">Textures are matched by file name (e.g. <b>window.png</b> for <b>…\tex\window</b>, or <b>texture_10.png</b> for a bare texture id); PNG, WebP and JPG work</span>
 <input type="file" id="fi" accept=".gui,image/*" multiple>
 </label>
 <div id="tx" style="margin-top:8px"></div>
@@ -168,7 +168,82 @@ const OBJ_TYPES = {
   0x413023E9:'cGUIObjTexWithParam',0x27A477BF:'cGUIObjBlendTextureSample',0x0AD8C6E9:'cGUIObjFreePolygon',
   0x35929810:'cFestaGUIObjPolygon',0x7050B470:'cFestaGUIObjTexture'
 };
+// Compact 32-bit layout (3DS-style, version 0x21b12): 24-byte animations, 12-byte sequences, 36-byte objects,
+// 16-byte objSeqs/initParams, 24-byte params, 8-byte keys, 36-byte instances, 32-bit offsets and string refs.
+function isCompactGUI(ab){
+  if(ab.byteLength<0x120) return false;
+  const dv=new DataView(ab), U=o=>dv.getUint32(o,true);
+  if(U(0)!==0x495547) return false;
+  if(U(4)===0x21b12) return true;
+  const w=U(0x90),h=U(0x94);
+  return U(0x9C)===0x120&&U(8)===ab.byteLength&&w>0&&w<=8192&&h>0&&h<=8192;
+}
+function parseCompactGUI(ab){
+  const dv=new DataView(ab), u8=new Uint8Array(ab);
+  const U32=o=>dv.getUint32(o,true), S32=o=>dv.getInt32(o,true), U16=o=>dv.getUint16(o,true), S16=o=>dv.getInt16(o,true), F32=o=>dv.getFloat32(o,true);
+  const h={version:U32(4),fileSize:U32(8),compact:true};
+  const cn=['animation','sequence','object','objSequence','initParam','param','key','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchCondition','switchOperator','variable','texture','font','fontFilter','message','guiResource'];
+  h.num={}; cn.forEach((n,i)=>h.num[n]=U32(0x28+i*4));
+  h.vertexBufferSize=U32(0x88); h.optionBitFlag=U32(0x8C); h.viewW=U32(0x90); h.viewH=U32(0x94); h.startFlow=U32(0x98);
+  const on=['animation','sequence','object','objSequence','initParam','param','instance','flow','flowProcess','flowInput','flowSwitch','flowFunction','action','inputCondition','switchOperator','switchCondition','variable','texture','font','fontFilter','message','guiResource','string','key','kv8','kv32','kv128','extend','unk','vertex'];
+  h.off={}; on.forEach((n,i)=>h.off[n]=U32(0x9C+i*4));
+  const str=rel=>{const a=h.off.string+rel; if(a>=u8.length) return ''; let e=a; while(e<u8.length&&u8[e]!==0)e++; return new TextDecoder().decode(u8.subarray(a,e));};
+  const type=t=>OBJ_TYPES[t]||('0x'+t.toString(16));
+  const G={header:h,animations:[],sequences:[],objects:[],objSeqs:[],initParams:[],params:[],keys:[],instances:[],textures:[],vertices:null};
+  const kv8=h.off.kv8,kv32=h.off.kv32,kv128=h.off.kv128;
+  for(let i=0;i<h.num.animation;i++){const b=h.off.animation+i*24;
+    G.animations.push({index:i,id:U32(b),objectNum:U16(b+4),sequenceNum:U16(b+6),drawableNum:U16(b+8),animParamNum:U16(b+10),rootObject:U32(b+12),name:str(U32(b+16)),sequenceIndex:U32(b+20)});}
+  for(let i=0;i<h.num.sequence;i++){const b=h.off.sequence+i*12;
+    G.sequences.push({index:i,id:U32(b),frameCount:U32(b+4),name:str(U32(b+8))});}
+  for(let i=0;i<h.num.object;i++){const b=h.off.object+i*36,t=U32(b+20);
+    G.objects.push({index:i,id:U32(b),initNum:u8[b+4],animNum:u8[b+5],next:S32(b+8),child:S32(b+12),name:str(U32(b+16)),typeHash:t,type:type(t),initIndex:U32(b+24),objSeqIndex:U32(b+28),extOff:S32(b+32)});}
+  for(let i=0;i<h.num.objSequence;i++){const b=h.off.objSequence+i*16;
+    G.objSeqs.push({index:i,attr:U16(b),initNum:u8[b+2],paramNum:u8[b+3],loopStart:S16(b+4),frameCount:S16(b+6),initIndex:U32(b+8),paramIndex:U32(b+12)});}
+  const readValue=(t,off,i)=>{
+    switch(t){
+      case 3: case 17: case 18: return u8[kv8+off+i];
+      case 2: case 15: return F32(kv32+off+i*4);
+      case 4: {const a=kv128+off+i*16; return [F32(a),F32(a+4),F32(a+8),F32(a+12)];}
+      case 6: return str(U32(kv32+off+i*4));
+      default: return U32(kv32+off+i*4);
+    }};
+  for(let i=0;i<h.num.initParam;i++){const b=h.off.initParam+i*16,t=u8[b],off=U32(b+12);
+    G.initParams.push({index:i,type:t,use:u8[b+1],name:str(U32(b+8)),value:(t===17||t===18)?off:readValue(t,off,0)});}
+  for(let i=0;i<h.num.param;i++){const b=h.off.param+i*24,t=u8[b],cnt=u8[b+1],vo=U32(b+20);
+    const p={index:i,type:t,count:cnt,parentId:U32(b+8),name:str(U32(b+12)),keyIndex:U32(b+16),valOff:vo,values:[]};
+    if(vo!==0xFFFFFFFF) for(let k=0;k<cnt;k++) p.values.push(readValue(t,vo,k));
+    G.params.push(p);}
+  for(let i=0;i<h.num.key;i++){const b=h.off.key+i*8,d=U32(b),co=U32(b+4); let curve=null;
+    if(co!==0&&h.off.extend+co+64<=u8.length){const a=h.off.extend+co;curve={x:[],y:[]};for(let k=0;k<8;k++)curve.x.push(F32(a+k*4));for(let k=0;k<8;k++)curve.y.push(F32(a+32+k*4));}
+    G.keys.push({index:i,frame:d&0xFFFFFF,mode:d>>>24,curve});}
+  for(let i=0;i<h.num.instance;i++){const b=h.off.instance+i*36,t=U32(b+24);
+    G.instances.push({index:i,id:U32(b),attr:U32(b+4),next:S32(b+8),child:S32(b+12),initNum:U32(b+16),name:str(U32(b+20)),typeHash:t,type:type(t),initIndex:U32(b+28)});}
+  // Texture-set quads are 52-byte records (dst rect, 16 spare bytes, uv rect, 1 spare float).
+  // Repack into the 6-vertex layout the renderer reads (vertex 0 = top-left, vertex 3 = bottom-right).
+  const nQ=Math.floor(h.vertexBufferSize/52), S=6;
+  if(nQ&&h.off.vertex+nQ*52<=u8.length){
+    const V=new Float32Array(nQ*6*S);
+    for(let q=0;q<nQ;q++){const a=h.off.vertex+q*52,o=q*6*S;
+      V[o]=F32(a);V[o+1]=F32(a+4);V[o+4]=F32(a+32);V[o+5]=F32(a+36);
+      V[o+3*S]=F32(a+8);V[o+3*S+1]=F32(a+12);V[o+3*S+4]=F32(a+40);V[o+3*S+5]=F32(a+44);}
+    G.vertices=V;
+  }
+  G.readExtend=(obj)=>{
+    if(obj.extOff<0) return null; const a=h.off.extend+obj.extOff;
+    if(obj.type==='cGUIObjChildAnimationRoot') return {resourceId:-1,animationId:S32(a)};
+    if(obj.type==='cGUIObjTextureSet') return {count:U32(a),vertexIndex:U32(a+4)*6,uvs:[]};
+    return {raw:[U32(a),U32(a+4),U32(a+8),U32(a+12)]};
+  };
+  G.initParamsOf=(o)=>G.initParams.slice(o.initIndex,o.initIndex+o.initNum);
+  // No texture table in this layout: ids are referenced only. Add a stand-in per id (supply as texture_<id>.png or via Load…).
+  const ids=new Set(G.textures.map(t=>t.id));
+  const addTex=v=>{if(typeof v==='number'&&!ids.has(v)){ids.add(v);G.textures.push({index:G.textures.length,id:v,meta:0,width:0,height:0,path:'texture_'+v,name:'',synthetic:true});}};
+  G.initParams.forEach(p=>{if(p.name==='Texture')addTex(p.value);});
+  G.params.forEach(p=>{if(p.name==='Texture')p.values.forEach(addTex);});
+  return G;
+}
 function parseGUI(arrayBuffer){
+  if(isCompactGUI(arrayBuffer)) return parseCompactGUI(arrayBuffer);
   const dv=new DataView(arrayBuffer), u8=new Uint8Array(arrayBuffer);
   const U32=o=>dv.getUint32(o,true), S32=o=>dv.getInt32(o,true), U16=o=>dv.getUint16(o,true), S16=o=>dv.getInt16(o,true), F32=o=>dv.getFloat32(o,true);
   const U64=o=>dv.getUint32(o,true)+dv.getUint32(o+4,true)*4294967296;
@@ -624,7 +699,9 @@ const fileBase=n=>n.replace(/\.[^.]+$/,'');
 const safe=s=>String(s).replace(/[^\w\-]+/g,'_').replace(/^_+|_+$/g,'')||'x';
 
 function addGui(name,buf){
-  try{const d=new GuiDoc(name,parseGUI(buf)); const i=docs.findIndex(x=>x.name===name); if(i>=0) docs[i]=d; else docs.push(d); return d;}
+  try{const d=new GuiDoc(name,parseGUI(buf)); const i=docs.findIndex(x=>x.name===name); if(i>=0) docs[i]=d; else docs.push(d);
+    if(d.G.header.compact) $('fps').value=30; // 3DS-era GUIs tick at 30 fps
+    return d;}
   catch(e){alert(name+': '+e.message);return null;}
 }
 function addImg(name,url){return new Promise(res=>{const im=new Image();im.onload=()=>{R.addImage(baseName(name),im);res();};im.onerror=res;im.src=url;});}
@@ -689,7 +766,8 @@ function refreshTex(){
   const rows=doc.G.textures.map(tx=>{
     const im=R.resolveTexture(doc,tx);
     const b=el('button',{className:'btn btn-sm',textContent:im?'Replace':'Load…',onclick:()=>{pendTex=tx;$('fm').click();}});
-    return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(baseName(tx.path)||tx.name)+' ('+tx.width+'×'+tx.height+')'}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
+    const dims=tx.synthetic?'id '+tx.id+', not stored in .gui':tx.width+'×'+tx.height;
+    return el('div',{className:'row',title:tx.path},el('span',{className:'n',textContent:(baseName(tx.path)||tx.name)+' ('+dims+')'}),el('small',{className:im?'ok':'bad',textContent:im?'loaded '+im.width+'×'+im.height:'missing'}),b);});
   $('tx').replaceChildren(...(rows.length?rows:[el('div',{className:'hint',textContent:'This file uses no textures.'})]));
 }
 $('fm').onchange=async e=>{const f=e.target.files[0]; if(!f||!pendTex) return; const key='manual:'+doc.name+'#'+pendTex.id; await addImg(key,URL.createObjectURL(f)); R.manual.set(doc.name+'#'+pendTex.id,key); refreshTex(); e.target.value='';};
