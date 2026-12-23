@@ -1,285 +1,1333 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3DS ROM Viewer</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;}
-:root{--bg-primary:#fff;--bg-secondary:#f5f5f5;--bg-success:#e6f9ee;--bg-danger:#fdecea;--bg-warn:#fff8e1;--text-primary:#111;--text-secondary:#666;--text-tertiary:#aaa;--text-success:#1a7a3f;--text-danger:#b71c1c;--text-warn:#7a5800;--border-t:rgba(0,0,0,.12);--border-s:rgba(0,0,0,.2);--border-p:rgba(0,0,0,.35);--r-md:8px;--r-lg:12px;--accent:#3a5bdc;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}}
-:root[data-theme="dark"]{--bg-primary:#1e1e1e;--bg-secondary:#2a2a2a;--bg-success:#0d3320;--bg-danger:#3b1010;--bg-warn:#2a2000;--text-primary:#f0f0f0;--text-secondary:#aaa;--text-tertiary:#666;--text-success:#4caf82;--text-danger:#f08080;--text-warn:#e6c040;--border-t:rgba(255,255,255,.1);--border-s:rgba(255,255,255,.2);--border-p:rgba(255,255,255,.35);--accent:#7d9bff;}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text-primary);background:var(--bg-secondary);min-height:100vh;}
-.wrap{max-width:860px;margin:0 auto;padding:2rem 1rem 4rem;}
-h1{font-size:22px;font-weight:500;margin-bottom:4px;}
-.sub{font-size:13px;color:var(--text-secondary);margin-bottom:20px;}
-.card{background:var(--bg-primary);border:.5px solid var(--border-t);border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:12px;}
-.card-title{font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-.card-title span{font-weight:400;color:var(--text-tertiary);text-transform:none;letter-spacing:0;}
-.drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed var(--border-s);border-radius:var(--r-md);padding:1.25rem 1rem;text-align:center;cursor:pointer;position:relative;}
-.drop:hover,.drop.dragover{border-color:var(--border-p);}
-.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.drop-label{font-size:13px;color:var(--text-secondary);}
-.drop-hint{font-size:11px;color:var(--text-tertiary);}
-.meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
-@media(max-width:560px){.meta-grid{grid-template-columns:repeat(2,1fr);}}
-.metric{background:var(--bg-secondary);border-radius:var(--r-md);padding:8px 10px;min-width:0;}
-.metric-label{font-size:11px;color:var(--text-secondary);margin-bottom:2px;}
-.metric-val{font-size:13px;font-weight:500;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.status{font-size:13px;padding:7px 11px;border-radius:var(--r-md);margin-top:10px;background:var(--bg-secondary);color:var(--text-secondary);}
-.status.ok{background:var(--bg-success);color:var(--text-success);}
-.status.err{background:var(--bg-danger);color:var(--text-danger);}
-.status.warn{background:var(--bg-warn);color:var(--text-warn);}
-.btn{font-family:inherit;font-size:11px;font-weight:500;padding:4px 9px;border-radius:6px;border:.5px solid var(--border-s);background:transparent;color:var(--text-primary);cursor:pointer;}
-.btn:hover{background:var(--bg-secondary);}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
-.toolbar input{font-family:inherit;font-size:12px;padding:6px 10px;border-radius:var(--r-md);border:.5px solid var(--border-s);background:var(--bg-secondary);color:var(--text-primary);flex:1;min-width:160px;}
-.stats{font-size:11px;color:var(--text-tertiary);margin-bottom:8px;}
-.tree-panel{border:.5px solid var(--border-t);border-radius:var(--r-md);background:var(--bg-secondary);max-height:460px;overflow:auto;padding:6px;}
-.row{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;}
-.row:hover,.row.sel{background:var(--bg-primary);}
-.row.sel{outline:1px solid var(--border-p);}
-.row.folder{font-weight:500;}
-.caret{font-size:10px;color:var(--text-tertiary);width:10px;flex-shrink:0;display:inline-block;transition:transform .15s;}
-.caret.open{transform:rotate(90deg);}
-.name{font-size:12.5px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
-.meta{font-size:10.5px;color:var(--text-tertiary);font-family:monospace;flex-shrink:0;}
-.badge{font-size:9.5px;padding:1px 5px;border-radius:4px;background:var(--bg-warn);color:var(--text-warn);flex-shrink:0;}
-.kids{padding-left:18px;border-left:1px solid var(--border-t);margin-left:9px;}
-.empty{font-size:13px;color:var(--text-tertiary);text-align:center;padding:2rem 0;}
-pre{white-space:pre;font-family:monospace;font-size:11px;max-height:300px;overflow:auto;margin-top:8px;}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Interface - Fully Functional</title>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background-color: #1a1a1a;
+            color: #e5e5e5;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: #262626;
+            border-right: 1px solid #404040;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 16px;
+        }
+
+        .back-arrow {
+            width: 20px;
+            height: 20px;
+            opacity: 0.7;
+        }
+
+        .new-chat-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            color: #ff6b35;
+            font-size: 14px;
+            padding: 8px 0;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            opacity: 0.8;
+        }
+
+        .plus-icon {
+            width: 16px;
+            height: 16px;
+            background-color: #ff6b35;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+        }
+
+        .sidebar-nav {
+            padding: 16px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            color: #b3b3b3;
+            font-size: 14px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-item:hover {
+            color: #fff;
+        }
+
+        .nav-icon {
+            width: 16px;
+            height: 16px;
+            opacity: 0.7;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 12px;
+            color: #808080;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .recent-items {
+            min-height: 20px;
+        }
+
+        .recent-item {
+            padding: 8px 0;
+            color: #b3b3b3;
+            font-size: 13px;
+            cursor: pointer;
+            transition: color 0.2s;
+            line-height: 1.4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .recent-item:hover {
+            color: #fff;
+        }
+
+        .empty-state {
+            padding: 8px 0;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid #404040;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 24px;
+            height: 24px;
+            background-color: #ff6b35;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 14px;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .user-plan {
+            font-size: 12px;
+            color: #808080;
+        }
+
+        .chevron-down {
+            width: 16px;
+            height: 16px;
+            opacity: 0.5;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #1a1a1a;
+        }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 40px;
+        }
+
+        .chat-container {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+        }
+
+        .chat-container.active {
+            display: flex;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px;
+            margin-bottom: 20px;
+            height: calc(100vh - 200px);
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #404040 #262626;
+            scroll-behavior: smooth;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #262626;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .message {
+            margin-bottom: 24px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background-color: #ff6b35;
+            color: white;
+        }
+
+        .message.assistant .message-avatar {
+            background-color: #4a90e2;
+            color: white;
+        }
+
+        .message-content {
+            max-width: 70%;
+            background-color: #262626;
+            border-radius: 12px;
+            padding: 16px;
+            color: #e5e5e5;
+            line-height: 1.5;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .message.assistant .message-content {
+            padding: 0; /* Remove padding for container of artifacts */
+        }
+        .message-text-part {
+            padding: 16px;
+            white-space: pre-wrap;
+        }
+
+        .message.user .message-content {
+            background-color: #ff6b35;
+            color: white;
+            padding: 16px; /* Restore padding for user messages */
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            color: #808080;
+            font-style: italic;
+            padding: 16px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #808080;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        .greeting {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            font-size: 32px;
+            font-weight: 400;
+            color: #fff;
+        }
+
+        .sun-icon {
+            width: 32px;
+            height: 32px;
+            color: #ff6b35;
+        }
+
+        .search-container {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .chat-container .search-container {
+            position: sticky;
+            bottom: 0;
+            background-color: #1a1a1a;
+            padding: 20px 0;
+            margin: 0;
+            max-width: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 16px 120px 16px 16px;
+            background-color: #262626;
+            border: 1px solid #404040;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+            resize: none;
+            min-height: 50px;
+            max-height: 150px;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            border-color: #ff6b35;
+        }
+
+        .search-input::placeholder {
+            color: #808080;
+        }
+
+        .search-actions {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 4px;
+        }
+
+        .search-btn {
+            padding: 8px;
+            background: none;
+            border: none;
+            color: #808080;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .search-btn:hover {
+            background-color: #404040;
+        }
+
+        .send-btn {
+            padding: 8px;
+            background-color: #ff6b35;
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            background-color: #e55a2b;
+        }
+
+        .send-btn:disabled {
+            background-color: #404040;
+            cursor: not-allowed;
+        }
+
+        .model-selector {
+            align-self: flex-end;
+            margin-bottom: 20px;
+            margin-right: 60px;
+        }
+
+        .model-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            color: #b3b3b3;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .model-btn:hover {
+            background-color: #262626;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background-color: #262626;
+            border: 1px solid #404040;
+            border-radius: 8px;
+            color: #e5e5e5;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .action-btn:hover {
+            background-color: #333;
+            border-color: #555;
+            transform: translateY(-1px);
+        }
+
+        .action-icon {
+            width: 16px;
+            height: 16px;
+            opacity: 0.8;
+        }
+        
+        /* Artifact Canvas Styles */
+        .artifact-canvas {
+            background-color: #0d0d0d;
+            border: 1px solid #404040;
+            border-radius: 8px;
+            margin: 16px;
+            overflow: hidden;
+        }
+
+        .artifact-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #2a2a2a;
+            padding: 8px 12px;
+            border-bottom: 1px solid #404040;
+        }
+
+        .artifact-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #b3b3b3;
+        }
+
+        .artifact-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .artifact-btn {
+            background: none;
+            border: 1px solid #555;
+            color: #b3b3b3;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+
+        .artifact-btn:hover {
+            background-color: #404040;
+            color: #fff;
+        }
+        
+        .artifact-btn.view-btn {
+            border-color: #4a90e2;
+            color: #4a90e2;
+        }
+        .artifact-btn.view-btn:hover {
+            background-color: #4a90e2;
+            color: #fff;
+        }
+
+        .artifact-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .artifact-code {
+            padding: 12px;
+            max-height: 400px;
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #404040 #1a1a1a;
+        }
+        
+        .artifact-code pre {
+            margin: 0;
+        }
+
+        .artifact-code code {
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            color: #e5e5e5;
+            white-space: pre;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 240px;
+            }
+            
+            .greeting {
+                font-size: 24px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .action-btn {
+                justify-content: center;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>3DS ROM Viewer</h1>
-  <p class="sub">Browse every section of a Nintendo 3DS <code>.3ds</code> / <code>.cci</code> ROM (or a bare <code>.cxi</code> / <code>.cfa</code>): NCSD partitions, NCCH header, ExHeader, ExeFS and the full RomFS tree. Files are read lazily from disk, so multi-GB ROMs are fine. Nothing is uploaded.</p>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg class="back-arrow" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+                    </svg>
+                    Claude
+                </div>
+                <button class="new-chat-btn" id="newChatBtn">
+                    <div class="plus-icon">+</div>
+                    New chat
+                </button>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z"/>
+                    </svg>
+                    Chats
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                    </svg>
+                    Projects
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    Artifacts
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="section-title">Recents</div>
+                <div class="recent-items" id="recentItems">
+                    <div class="empty-state" id="emptyState">
+                        <span style="color: #666; font-size: 13px; font-style: italic;">No recent conversations</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">H</div>
+                    <div class="user-details">
+                        <div class="user-name">Hassan</div>
+                        <div class="user-plan">Pro plan</div>
+                    </div>
+                    <svg class="chevron-down" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-area">
+                <!-- Welcome Screen -->
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="greeting">
+                        <svg class="sun-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>
+                        </svg>
+                        Good morning, Hassan
+                    </div>
+                    
+                    <div class="search-container">
+                        <textarea class="search-input" id="welcomeInput" placeholder="How can I help you today?" rows="1"></textarea>
+                        <div class="search-actions">
+                            <button class="search-btn" id="researchBtn">Research</button>
+                            <button class="send-btn" id="sendBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div style="max-width: 600px; margin-bottom: 15px; padding: 12px; background-color: #2a2a2a; border-radius: 8px; border: 1px solid #404040;">
+                        <div style="font-size: 13px; color: #b3b3b3; text-align: center; margin-bottom: 10px;">
+                            💡 <strong>First time?</strong> A small popup will appear for authentication - please allow it to enable free Claude access via Puter.js
+                        </div>
+                        <div style="font-size: 12px; color: #808080; text-align: center; margin-bottom: 10px;" id="protocolNotice">
+                            <!-- This will be populated by JS -->
+                        </div>
+                        <div style="text-align: center;">
+                            <button id="authButton" style="background-color: #ff6b35; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px;">
+                                🔐 Authenticate with Puter
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="model-selector">
+                        <button class="model-btn" id="modelSelector">
+                            <span id="currentModel">Claude Sonnet 4</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn" data-prompt="Help me write">
+                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                            </svg>
+                            Write
+                        </button>
+                        <button class="action-btn" data-prompt="Teach me about">
+                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6L23 9l-11-6zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+                            </svg>
+                            Learn
+                        </button>
+                        <button class="action-btn" data-prompt="Help me code">
+                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0L19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
+                            </svg>
+                            Code
+                        </button>
+                        <button class="action-btn" data-prompt="Help me with daily tasks">
+                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            Life stuff
+                        </button>
+                        <button class="action-btn" data-prompt="Help me connect my apps">
+                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H6.99C4.79 7 3 8.79 3 11s1.79 4 4 4H11v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1H13V17h4.01c2.2 0 4-1.79 4-4s-1.8-4-4.01-4z"/>
+                            </svg>
+                            Connect apps
+                        </button>
+                    </div>
+                </div>
 
-  <div class="card">
-    <div class="card-title">Load ROM<span id="badge"></span></div>
-    <label class="drop" id="drop">
-      <span class="drop-label" id="drop-text">Click or drop a .3ds / .cci / .cxi / .cfa file</span>
-      <span class="drop-hint">Decrypted dumps only. Encrypted content is listed as raw blobs, since it can't be parsed without console keys.</span>
-      <input type="file" id="file-input">
-    </label>
-    <div class="meta-grid" id="meta" style="display:none"></div>
-    <div class="status" id="status" style="display:none"></div>
-  </div>
-
-  <div class="card" id="contents" style="display:none">
-    <div class="card-title">Contents<span id="count"></span></div>
-    <div class="toolbar">
-      <input type="text" id="filter" placeholder="Filter files by path…" oninput="render()">
-      <button class="btn" onclick="expandAll(true)">Expand all</button>
-      <button class="btn" onclick="expandAll(false)">Collapse all</button>
+                <!-- Chat Container -->
+                <div class="chat-container" id="chatContainer">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    
+                    <div class="typing-indicator" id="typingIndicator">
+                        <div class="message-avatar">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                        </div>
+                        <span>Claude is typing</span>
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="search-container">
+                        <textarea class="search-input" id="chatInput" placeholder="Message Claude..." rows="1"></textarea>
+                        <div class="search-actions">
+                            <button class="model-btn" id="chatModelSelector" style="padding: 6px 8px; font-size: 12px;">
+                                <span id="chatCurrentModel">Sonnet 4</span>
+                            </button>
+                            <button class="send-btn" id="chatSendBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="tree-panel" id="tree"></div>
-  </div>
 
-  <div class="card" id="detail" style="display:none">
-    <div class="card-title">Details<span id="detail-size"></span></div>
-    <div class="meta-grid" id="detail-meta"></div>
-    <div style="margin-top:10px"><button class="btn" id="dl-btn">Download</button></div>
-    <pre id="hexview"></pre>
-  </div>
-</div>
+    <script>
+        // Global state
+        const availableModels = [
+            { apiName: 'claude-sonnet-4', displayName: 'Claude Sonnet 4', shortName: 'Sonnet 4' },
+            { apiName: 'claude-opus-4', displayName: 'Claude Opus 4', shortName: 'Opus 4' },
+            { apiName: 'claude-3-7-sonnet', displayName: 'Claude 3.7 Sonnet', shortName: 'Sonnet 3.7' }
+        ];
+        let currentModel = availableModels[0].apiName;
+        let chatHistory = [];
+        let isStreaming = false;
+        let recentConversations = [];
+        let currentConversationId = null;
 
-<script>
-let file=null,root=null,nid=0,open=new Set(),byId=new Map(),selId=null,fileCount=0;
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB';
-const h8=n=>'0x'+n.toString(16).toUpperCase();
-const rd=async(o,l)=>new Uint8Array(await file.slice(o,o+l).arrayBuffer());
-const dvOf=u=>new DataView(u.buffer,u.byteOffset,u.byteLength);
-const u32=(d,o)=>d.getUint32(o,true);
-const u64=(d,o)=>Number(d.getBigUint64(o,true));
-const str=(u,o,l)=>{let s='';for(let i=o;i<o+l&&u[i];i++)s+=String.fromCharCode(u[i]);return s;};
-const align=(v,a)=>Math.ceil(v/a)*a;
-const NONE=0xFFFFFFFF;
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing Claude interface...');
+            initializeInterface();
+            updateModelDisplay();
+            updateProtocolNotice();
+        });
 
-function mk(name,type,extra){const n={id:++nid,name,type,children:[],...extra};byId.set(n.id,n);return n;}
-function addFile(p,name,off,size,extra){fileCount++;const n=mk(name,'file',{off,size,...extra});p.children.push(n);return n;}
-function setStatus(msg,cls){const s=$('status');s.className='status '+(cls||'');s.style.display='';s.textContent=msg;}
-function setMeta(id,rows){const g=$(id);g.innerHTML=rows.map(([l,v])=>`<div class="metric"><div class="metric-label">${esc(l)}</div><div class="metric-val" title="${esc(v)}">${esc(v)}</div></div>`).join('');g.style.display='grid';}
+        function updateProtocolNotice() {
+            const protocolNotice = document.getElementById('protocolNotice');
+            if (protocolNotice) {
+                if (window.location.protocol === 'file:') {
+                    protocolNotice.innerHTML = '✅ <strong>File mode:</strong> Authentication should work perfectly here!';
+                    protocolNotice.style.color = '#22c55e';
+                } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                    protocolNotice.innerHTML = '⚠️ <strong>Server mode:</strong> If auth fails, browser profile issues are likely. See guide below.';
+                    protocolNotice.style.color = '#f59e0b';
+                } else {
+                    protocolNotice.innerHTML = '🌐 <strong>Web mode:</strong> Make sure popups are allowed for this domain.';
+                    protocolNotice.style.color = '#3b82f6';
+                }
+            }
+        }
 
-async function parseRomfs(node,base,size){
-  const h=await rd(base,0x60),d=dvOf(h);
-  if(str(h,0,4)!=='IVFC'){node.note='no IVFC header — likely encrypted';addFile(node,'RomFS (raw, encrypted?)',base,size);return false;}
-  const mh=u32(d,8),bs=u32(d,0x4C);
-  const l3=base+align(0x60+mh,2**bs);
-  const t=await rd(l3,0x28),td=dvOf(t);
-  const dirOff=u32(td,0x0C),dirSize=u32(td,0x10),fileOff=u32(td,0x1C),fileSize=u32(td,0x20),dataOff=u32(td,0x24);
-  if(!dirSize||dirSize>base+size||fileSize>size){node.note='invalid RomFS level 3';addFile(node,'RomFS (raw)',base,size);return false;}
-  const dm=await rd(l3+dirOff,dirSize),fm=await rd(l3+fileOff,fileSize);
-  const dd=dvOf(dm),fd=dvOf(fm);
-  const nm=(buf,o,l)=>new TextDecoder('utf-16le').decode(buf.subarray(o,o+l));
-  let guard=0;
-  const walk=(dOff,parent)=>{
-    let c=u32(dd,dOff+8);
-    while(c!==NONE&&guard++<2e6){
-      const n=mk(nm(dm,c+0x18,u32(dd,c+0x14)),'folder');
-      parent.children.push(n);walk(c,n);c=u32(dd,c+4);
-    }
-    let f=u32(dd,dOff+12);
-    while(f!==NONE&&guard++<2e6){
-      addFile(parent,nm(fm,f+0x20,u32(fd,f+0x1C)),l3+dataOff+u64(fd,f+8),u64(fd,f+16));
-      f=u32(fd,f+4);
-    }
-    parent.children.sort((a,b)=>(a.type!==b.type)?(a.type==='folder'?-1:1):a.name.localeCompare(b.name));
-  };
-  walk(0,node);
-  return true;
-}
+        async function handleManualAuth() {
+            const authButton = document.getElementById('authButton');
+            
+            try {
+                if (authButton) {
+                    authButton.textContent = '🔄 Authenticating...';
+                    authButton.disabled = true;
+                }
+                
+                console.log('🔐 Manually triggering Puter authentication...');
+                
+                // Trigger authentication with a simple test call
+                const authResponse = await puter.ai.chat("test", {model: 'claude-sonnet-4'});
+                
+                console.log('✅ Raw auth response:', authResponse);
 
-async function parseNcch(parent,base,size){
-  const h=await rd(base,0x200),d=dvOf(h);
-  if(str(h,0x100,4)!=='NCCH'){parent.note='not a valid NCCH';addFile(parent,'Raw partition',base,size);return;}
-  const U=0x200,fl=h.slice(0x188,0x190),noCrypto=!!(fl[7]&4);
-  const ptype=(fl[5]&1?'Application':'')+(fl[5]&2?' Child':'')+(fl[5]&4?' Executable':'');
-  const pid=d.getBigUint64(0x118,true).toString(16).toUpperCase().padStart(16,'0');
-  parent.info=[['Product code',str(h,0x150,16)||'—'],['Program ID',pid],['Maker code',str(h,0x110,2)],['Encryption',noCrypto?'None (decrypted)':'Encrypted'],['Content type',ptype.trim()||'—'],['Size',fmt(size)]];
-  parent.warn=!noCrypto;
-  addFile(parent,'NCCH Header',base,0x200);
-  const exSize=u32(d,0x180);
-  if(exSize){
-    const ex=addFile(parent,'ExHeader',base+0x200,0x800);
-    if(noCrypto){const e=await rd(base+0x200,0x10);ex.hint='App title: '+(str(e,0,8)||'—');parent.info.push(['Title (ExHeader)',str(e,0,8)||'—']);}
-  }
-  const pOff=u32(d,0x190),pSz=u32(d,0x194),lOff=u32(d,0x198),lSz=u32(d,0x19C),eOff=u32(d,0x1A0),eSz=u32(d,0x1A4),rOff=u32(d,0x1B0),rSz=u32(d,0x1B4);
-  if(pSz)addFile(parent,'Plain Region',base+pOff*U,pSz*U);
-  if(lSz)addFile(parent,'Logo',base+lOff*U,lSz*U);
-  if(eSz){
-    const ef=mk('ExeFS','folder',{info:[['Offset',h8(base+eOff*U)],['Size',fmt(eSz*U)]]});
-    parent.children.push(ef);
-    const eb=base+eOff*U,eh=await rd(eb,0x200),ed=dvOf(eh);
-    let ok=false;
-    if(noCrypto){
-      for(let k=0;k<10;k++){
-        const nme=str(eh,k*16,8),o=u32(ed,k*16+8),s=u32(ed,k*16+12);
-        if(!s||!nme)continue;
-        if(o+s>eSz*U)continue;
-        ok=true;addFile(ef,nme,eb+0x200+o,s);
-      }
-      addFile(ef,'(ExeFS header)',eb,0x200);
-    }
-    if(!ok){ef.note='encrypted or empty';addFile(ef,'ExeFS (raw)',eb,eSz*U);}
-  }
-  if(rSz){
-    const rf=mk('RomFS','folder',{info:[['Offset',h8(base+rOff*U)],['Size',fmt(rSz*U)]]});
-    parent.children.push(rf);
-    if(noCrypto)await parseRomfs(rf,base+rOff*U,rSz*U);
-    else{rf.note='encrypted';addFile(rf,'RomFS (raw, encrypted)',base+rOff*U,rSz*U);}
-  }
-}
+                // Check for a successful response structure
+                if (authResponse && (authResponse.message?.content || authResponse.success !== false)) {
+                     console.log('✅ Authentication successful!');
+                    if (authButton) {
+                        authButton.textContent = '✅ Authenticated';
+                        authButton.style.backgroundColor = '#22c55e';
+                        setTimeout(() => {
+                           const authBox = authButton.closest('div[style*="max-width: 600px"]');
+                           if(authBox) authBox.style.display = 'none';
+                        }, 2000);
+                    }
+                } else {
+                    throw new Error('Authentication response indicates failure.');
+                }
+                
+            } catch (error) {
+                console.error('❌ Manual authentication failed:', error);
+                
+                if (authButton) {
+                    authButton.textContent = '❌ Auth Failed - Try Guide';
+                    authButton.disabled = false;
+                    authButton.style.backgroundColor = '#dc2626';
+                }
+                
+                // --- ENHANCED ERROR MESSAGE ---
+                const troubleshootGuide = `
+⚠️ AUTHENTICATION FAILED!
 
-async function loadFile(f){
-  file=f;nid=0;fileCount=0;byId.clear();open=new Set();selId=null;
-  $('drop-text').textContent=f.name;$('detail').style.display='none';
-  try{
-    if(f.size<0x200)throw new Error('File too small to be a 3DS image.');
-    const h=await rd(0,0x200),d=dvOf(h);
-    root=mk(f.name,'folder');open.add(root.id);
-    if(str(h,0x100,4)==='NCSD'){
-      const mu=0x200<<h[0x18E];
-      const mid=d.getBigUint64(0x108,true).toString(16).toUpperCase().padStart(16,'0');
-      const types=['Executable Content (CXI)','E-Manual (CFA)','Download Play Child (CFA)',,,,'New3DS Update Data','Update Data'];
-      let n=0;
-      for(let i=0;i<8;i++){
-        const off=u32(d,0x120+i*8)*mu,sz=u32(d,0x124+i*8)*mu;
-        if(!sz)continue;n++;
-        const p=mk(`Partition ${i} — ${types[i]||'Unknown'}`,'folder');
-        root.children.push(p);open.add(p.id);
-        await parseNcch(p,off,sz);
-      }
-      addFile(root,'NCSD Header + Card Info',0,0x4000>f.size?f.size:0x4000);
-      setMeta('meta',[['Format','NCSD (CCI)'],['Media ID',mid],['Image size',fmt(u32(d,0x104)*mu)],['Media unit',mu+' B'],['Partitions',String(n)],['File size',fmt(f.size)]]);
-      $('badge').textContent='NCSD / CCI';
-      const enc=root.children.some(c=>c.warn);
-      setStatus(`Loaded ${f.name} · ${n} partition(s) · ${fileCount} files`+(enc?' · some content is encrypted and shown raw':''),enc?'warn':'ok');
-    }else if(str(h,0x100,4)==='NCCH'){
-      await parseNcch(root,0,f.size);
-      setMeta('meta',[['Format','NCCH (CXI/CFA)'],...(root.info||[])]);
-      $('badge').textContent='NCCH';
-      setStatus(`Loaded ${f.name} · ${fileCount} files`+(root.warn?' · encrypted, shown raw':''),root.warn?'warn':'ok');
-    }else throw new Error('Not an NCSD or NCCH image (no magic at 0x100). CIA/encrypted-container files are not supported.');
-    $('contents').style.display='';
-    render();
-  }catch(err){setStatus('Error: '+err.message,'err');$('contents').style.display='none';}
-}
+This usually happens because of your browser profile settings (extensions, cache, etc.), NOT a bug in the code.
 
-function allFiles(n,path,out){
-  for(const c of n.children){const p=path?path+'/'+c.name:c.name;if(c.type==='file')out.push([c,p]);else allFiles(c,p,out);}
-  return out;
-}
-function rowFile(c,label){
-  return `<div class="row ${c.id===selId?'sel':''}" onclick="selectNode(${c.id})"><span class="caret"></span><span class="name" title="${esc(label)}">${esc(label)}</span>${c.hint?`<span class="meta">${esc(c.hint)}</span>`:''}<span class="meta">${fmt(c.size)}</span></div>`;
-}
-function renderNode(n){
-  let h='';
-  for(const c of n.children){
-    if(c.type==='folder'){
-      const o=open.has(c.id);
-      h+=`<div><div class="row folder ${c.id===selId?'sel':''}" onclick="toggle(${c.id})"><span class="caret ${o?'open':''}">&#9658;</span><span class="name">📁 ${esc(c.name)}</span>${c.note?`<span class="badge">${esc(c.note)}</span>`:''}<span class="meta">${c.children.length}</span></div>${o?`<div class="kids">${renderNode(c)}</div>`:''}</div>`;
-    }else h+=rowFile(c,'📄 '+c.name);
-  }
-  return h;
-}
-function render(){
-  if(!root)return;
-  const q=$('filter').value.trim().toLowerCase();
-  let h;
-  if(q){
-    const hits=allFiles(root,'',[]).filter(([c,p])=>p.toLowerCase().includes(q));
-    h=hits.slice(0,500).map(([c,p])=>rowFile(c,p)).join('')||'<div class="empty">No files match.</div>';
-    $('stats').textContent=`${hits.length} match(es)`+(hits.length>500?' (showing first 500)':'');
-  }else{
-    h=renderNode(root);
-    $('stats').textContent=`${fileCount} files`;
-  }
-  $('tree').innerHTML=h;
-  $('count').textContent=fileCount+' file'+(fileCount===1?'':'s');
-}
-function toggle(id){
-  if(open.has(id))open.delete(id);else open.add(id);
-  selId=id;showDetail(byId.get(id));render();
-}
-function expandAll(v){
-  open=new Set();
-  if(v)byId.forEach(n=>{if(n.type==='folder')open.add(n.id);});
-  else open.add(root.id);
-  render();
-}
-function hexDump(u){
-  let o='';
-  for(let r=0;r<u.length;r+=16){
-    const c=u.subarray(r,r+16);
-    o+=r.toString(16).padStart(6,'0')+'  '+[...c].map(b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(47)+'  '+[...c].map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join('')+'\n';
-  }
-  return o;
-}
-function selectNode(id){selId=id;showDetail(byId.get(id));render();}
-async function showDetail(n){
-  $('detail').style.display='';
-  $('detail-size').textContent=n.type==='file'?fmt(n.size):'';
-  const rows=[['Name',n.name],['Type',n.type==='file'?'File':'Folder']];
-  if(n.type==='file'){rows.push(['File offset',h8(n.off)],['Size',h8(n.size)+' ('+fmt(n.size)+')']);}
-  if(n.info)rows.push(...n.info);
-  setMeta('detail-meta',rows);
-  const btn=$('dl-btn'),hv=$('hexview');
-  if(n.type==='file'){
-    btn.style.display='';btn.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file.slice(n.off,n.off+n.size));a.download=n.name.replace(/[\\/:*?"<>|()\s]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
-    const u=await rd(n.off,Math.min(n.size,512));
-    hv.textContent=hexDump(u)+(n.size>512?`… (${fmt(n.size)} total, first 512 B shown)`:'');
-  }else{btn.style.display='none';hv.textContent='';}
-}
+As you noticed, it works in a new Guest or Incognito profile. Here is how to fix it in your MAIN profile:
 
-const dz=$('drop');
-dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');});
-dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-$('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);e.target.value='';});
-</script>
+--- TROUBLESHOOTING GUIDE ---
+
+✅ QUICKEST FIX (TRY FIRST):
+1.  🥷 Use Incognito/Private Mode:
+    • Press Ctrl+Shift+N (Chrome/Edge) or Ctrl+Shift+P (Firefox).
+    • Open this HTML file there. This is the fastest workaround.
+
+🔧 TO FIX YOUR MAIN PROFILE (TRY IN ORDER):
+2.  🔌 Disable Extensions:
+    • Go to your browser's extensions page (e.g., chrome://extensions).
+    • TEMPORARILY disable ALL extensions, especially ad-blockers (uBlock, AdBlock) and privacy blockers.
+    • Refresh this page and try authenticating again.
+
+3.  🧹 Clear Site Data for Puter:
+    • Go to puter.com, click the 🔒 icon in the address bar -> Site Settings/Cookies and site data -> Delete data.
+    • Refresh this page and try again.
+
+4.  🍪 Allow Third-Party Cookies:
+    • Go to your browser's cookie settings (e.g., chrome://settings/cookies).
+    • Ensure "Block third-party cookies" is NOT enabled, or add "[*.]puter.com" to the allowed list.
+
+If you are running this from a local server (like localhost), the issue is almost certainly extensions or cookie settings.
+`;
+                alert(troubleshootGuide);
+            }
+        }
+
+        function initializeInterface() {
+            const welcomeInput = document.getElementById('welcomeInput');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const chatSendBtn = document.getElementById('chatSendBtn');
+            const newChatBtn = document.getElementById('newChatBtn');
+            const actionBtns = document.querySelectorAll('.action-btn');
+            const modelSelectors = document.querySelectorAll('#modelSelector, #chatModelSelector');
+            const authButton = document.getElementById('authButton');
+
+            if (authButton) authButton.addEventListener('click', handleManualAuth);
+
+            [welcomeInput, chatInput].forEach(textarea => {
+                if (textarea) {
+                    textarea.addEventListener('input', () => autoResize(textarea));
+                    textarea.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            if (textarea === welcomeInput) handleWelcomeMessage();
+                            else handleChatMessage();
+                        }
+                    });
+                }
+            });
+
+            if (sendBtn) sendBtn.addEventListener('click', handleWelcomeMessage);
+            if (chatSendBtn) chatSendBtn.addEventListener('click', handleChatMessage);
+            if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
+
+            actionBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const prompt = this.getAttribute('data-prompt');
+                    if (prompt && welcomeInput) {
+                        welcomeInput.value = prompt;
+                        welcomeInput.focus();
+                        autoResize(welcomeInput);
+                    }
+                });
+            });
+
+            modelSelectors.forEach(selector => {
+                if (selector) selector.addEventListener('click', toggleModel);
+            });
+
+            if (welcomeInput) welcomeInput.focus();
+            console.log('✅ Interface initialized');
+        }
+
+        function updateModelDisplay() {
+            const model = availableModels.find(m => m.apiName === currentModel);
+            if (!model) {
+                console.error("Model not found in available models:", currentModel);
+                return;
+            }
+            document.getElementById('currentModel').textContent = model.displayName;
+            document.getElementById('chatCurrentModel').textContent = model.shortName;
+        }
+
+        function toggleModel() {
+            const currentIndex = availableModels.findIndex(m => m.apiName === currentModel);
+            const nextIndex = (currentIndex + 1) % availableModels.length;
+            currentModel = availableModels[nextIndex].apiName;
+            updateModelDisplay();
+            console.log('🔄 Model switched to:', availableModels[nextIndex].displayName);
+        }
+
+        async function handleWelcomeMessage() {
+            const welcomeInput = document.getElementById('welcomeInput');
+            const message = welcomeInput.value.trim();
+            if (!message || isStreaming) return;
+            console.log('📤 Sending welcome message:', message);
+            createNewConversation(message);
+            switchToChatView();
+            await sendMessage(message);
+        }
+
+        async function handleChatMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+            if (!message || isStreaming) return;
+            console.log('📤 Sending chat message:', message);
+            chatInput.value = '';
+            autoResize(chatInput);
+            await sendMessage(message);
+        }
+
+        function createNewConversation(firstMessage) {
+            currentConversationId = 'conv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const title = firstMessage.length > 50 ? firstMessage.substring(0, 50) + '...' : firstMessage;
+            const conversation = {
+                id: currentConversationId,
+                title: title,
+                messages: [],
+                timestamp: new Date(),
+                model: currentModel
+            };
+            recentConversations.unshift(conversation);
+            if (recentConversations.length > 10) {
+                recentConversations = recentConversations.slice(0, 10);
+            }
+            updateRecentItems();
+            console.log('📝 Created new conversation:', title);
+        }
+
+        function updateRecentItems() {
+            const recentItemsContainer = document.getElementById('recentItems');
+            recentItemsContainer.innerHTML = '';
+            if (recentConversations.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'empty-state';
+                emptyDiv.innerHTML = '<span style="color: #666; font-size: 13px; font-style: italic;">No recent conversations</span>';
+                recentItemsContainer.appendChild(emptyDiv);
+            } else {
+                recentConversations.forEach(conversation => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'recent-item';
+                    itemDiv.textContent = conversation.title;
+                    itemDiv.addEventListener('click', () => loadConversation(conversation.id));
+                    recentItemsContainer.appendChild(itemDiv);
+                });
+            }
+        }
+
+        function loadConversation(conversationId) {
+            const conversation = recentConversations.find(conv => conv.id === conversationId);
+            if (!conversation) return;
+            currentConversationId = conversationId;
+            chatHistory = [...conversation.messages];
+            currentModel = conversation.model;
+            updateModelDisplay();
+            switchToChatView();
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = '';
+            conversation.messages.forEach(msg => {
+                addMessage(msg.content, msg.role);
+            });
+            document.getElementById('chatInput').focus();
+            console.log('📂 Loaded conversation:', conversation.title);
+        }
+
+        function switchToChatView() {
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('chatContainer').classList.add('active');
+            console.log('🔄 Switched to chat view');
+        }
+
+        function startNewChat() {
+            chatHistory = [];
+            currentConversationId = null;
+            
+            // --- BUG FIX: Reset model to default on new chat ---
+            currentModel = availableModels[0].apiName;
+            updateModelDisplay();
+            
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            const chatContainer = document.getElementById('chatContainer');
+            const chatMessages = document.getElementById('chatMessages');
+            const welcomeInput = document.getElementById('welcomeInput');
+            
+            if (welcomeScreen) welcomeScreen.style.display = 'flex';
+            if (chatContainer) chatContainer.classList.remove('active');
+            if (chatMessages) chatMessages.innerHTML = '';
+            if (welcomeInput) {
+                welcomeInput.value = '';
+                autoResize(welcomeInput);
+                welcomeInput.focus();
+            }
+            autoResize(document.getElementById('chatInput'));
+            
+            console.log('🆕 Started new chat, model reset to default.');
+        }
+
+        async function sendMessage(message) {
+            if (isStreaming) return;
+            
+            console.log('🚀 Starting to send message...');
+            addMessage(message, 'user');
+            showTypingIndicator();
+            setInputState(false);
+
+            chatHistory.push({ role: 'user', content: message });
+            
+            try {
+                isStreaming = true;
+                if (typeof puter === 'undefined') { throw new Error('Puter.js is not available.'); }
+                console.log('📡 Calling Puter AI with model:', currentModel, 'and full history.');
+                
+                const response = await puter.ai.chat(chatHistory, {
+                    model: currentModel,
+                    stream: true
+                });
+
+                if (response && response.success === false) {
+                    throw new Error('Authentication required. Please click the authenticate button and allow the popup.');
+                }
+                
+                const { messageContent } = addMessage('', 'assistant');
+                hideTypingIndicator();
+                let fullResponse = '';
+                
+                for await (const part of response) {
+                    if (part?.text) {
+                        fullResponse += part.text;
+                        renderFormattedMessage(fullResponse, messageContent);
+                        scrollToBottom();
+                    }
+                }
+                
+                console.log('✅ Streaming complete.');
+                renderFormattedMessage(fullResponse, messageContent); 
+                
+                chatHistory.push({ role: 'assistant', content: fullResponse });
+                updateCurrentConversation();
+                
+            } catch (error) {
+                console.error('❌ Error in sendMessage:', error);
+                hideTypingIndicator();
+                addMessage('Sorry, I encountered an error: ' + (error.message || 'Unknown error.'), 'assistant', true);
+                
+                // FIX: The API call failed, so the optimistic user message added to the history
+                // resulted in an invalid state. Remove it to allow the user to try again.
+                if (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
+                    chatHistory.pop();
+                }
+
+            } finally {
+                isStreaming = false;
+                setInputState(true);
+                document.getElementById('chatInput')?.focus();
+            }
+        }
+
+        function updateCurrentConversation() {
+            if (!currentConversationId) return;
+            const conversation = recentConversations.find(conv => conv.id === currentConversationId);
+            if (conversation) {
+                conversation.messages = [...chatHistory];
+                conversation.timestamp = new Date();
+                const index = recentConversations.indexOf(conversation);
+                if (index > 0) {
+                    recentConversations.splice(index, 1);
+                    recentConversations.unshift(conversation);
+                    updateRecentItems();
+                }
+            }
+        }
+
+        function addMessage(content, role, isError = false) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.setAttribute('data-message-id', messageId);
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.innerHTML = role === 'user' ? 'H' : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (role === 'assistant') renderFormattedMessage(content, messageContent);
+            else messageContent.textContent = content;
+            
+            if (isError) messageContent.style.color = '#ff6b6b';
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            chatMessages.appendChild(messageDiv);
+            
+            scrollToBottom();
+            return { messageId, messageContent };
+        }
+        
+        function renderFormattedMessage(content, container) {
+            container.innerHTML = ''; // Clear previous content
+            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+            let lastIndex = 0;
+            let match;
+
+            while ((match = codeBlockRegex.exec(content)) !== null) {
+                if (match.index > lastIndex) {
+                    const textPart = document.createElement('div');
+                    textPart.className = 'message-text-part';
+                    textPart.textContent = content.substring(lastIndex, match.index);
+                    container.appendChild(textPart);
+                }
+
+                const [fullMatch, language, code] = match;
+                container.appendChild(createArtifactCanvas(code.trim(), language || 'text'));
+                lastIndex = match.index + fullMatch.length;
+            }
+
+            if (lastIndex < content.length) {
+                 const textPart = document.createElement('div');
+                textPart.className = 'message-text-part';
+                textPart.textContent = content.substring(lastIndex);
+                container.appendChild(textPart);
+            }
+            
+            if (container.children.length === 0 && content) {
+                 const textPart = document.createElement('div');
+                textPart.className = 'message-text-part';
+                textPart.textContent = content;
+                container.appendChild(textPart);
+            }
+        }
+
+        function createArtifactCanvas(code, language) {
+            const canvas = document.createElement('div');
+            canvas.className = 'artifact-canvas';
+
+            const header = document.createElement('div');
+            header.className = 'artifact-header';
+            
+            const title = document.createElement('div');
+            title.className = 'artifact-title';
+            title.textContent = language ? `${language} code` : 'Code Artifact';
+            
+            const actions = document.createElement('div');
+            actions.className = 'artifact-actions';
+
+            if (language.toLowerCase() === 'html') {
+                const viewBtn = document.createElement('button');
+                viewBtn.className = 'artifact-btn view-btn';
+                viewBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg> View`;
+                viewBtn.onclick = () => {
+                    const blob = new Blob([code], { type: 'text/html' });
+                    window.open(URL.createObjectURL(blob), '_blank');
+                };
+                actions.appendChild(viewBtn);
+            }
+            
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'artifact-btn';
+            const copyIcon = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy`;
+            copyBtn.innerHTML = copyIcon;
+            copyBtn.onclick = () => {
+                navigator.clipboard.writeText(code).then(() => {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(() => { copyBtn.innerHTML = copyIcon; }, 2000);
+                });
+            };
+
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'artifact-btn';
+            downloadBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> Download`;
+            downloadBtn.onclick = () => {
+                const extensionMap = { javascript: 'js', python: 'py', html: 'html', css: 'css', json: 'json', java: 'java', csharp: 'cs', cpp: 'cpp', ruby: 'rb', go: 'go', rust: 'rs', shell: 'sh', bash: 'sh' };
+                const extension = extensionMap[language.toLowerCase()] || 'txt';
+                const filename = `claude-code.${extension}`;
+                const blob = new Blob([code], { type: 'text/plain' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = filename;
+                a.click();
+                a.remove();
+            };
+
+            actions.appendChild(copyBtn);
+            actions.appendChild(downloadBtn);
+            header.appendChild(title);
+            header.appendChild(actions);
+
+            const codeArea = document.createElement('div');
+            codeArea.className = 'artifact-code';
+            const pre = document.createElement('pre');
+            const codeEl = document.createElement('code');
+            codeEl.textContent = code;
+            pre.appendChild(codeEl);
+            codeArea.appendChild(pre);
+
+            canvas.appendChild(header);
+            canvas.appendChild(codeArea);
+
+            return canvas;
+        }
+
+        function showTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.style.display = 'flex';
+                scrollToBottom();
+            }
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function setInputState(enabled) {
+            const inputs = [
+                document.getElementById('welcomeInput'),
+                document.getElementById('chatInput'),
+                document.getElementById('sendBtn'),
+                document.getElementById('chatSendBtn')
+            ];
+            inputs.forEach(input => {
+                if (input) {
+                    input.disabled = !enabled;
+                    input.style.opacity = enabled ? '1' : '0.6';
+                }
+            });
+        }
+
+        function scrollToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            if (chatMessages) {
+                requestAnimationFrame(() => {
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                });
+            }
+        }
+
+        function autoResize(textarea) {
+            if (!textarea) return;
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
+        }
+    </script>
 </body>
 </html>
