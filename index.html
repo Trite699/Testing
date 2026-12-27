@@ -1,1333 +1,349 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Claude Interface - Fully Functional</title>
-    <script src="https://js.puter.com/v2/"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-            background-color: #1a1a1a;
-            color: #e5e5e5;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        .container {
-            display: flex;
-            height: 100vh;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: 280px;
-            background-color: #262626;
-            border-right: 1px solid #404040;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .sidebar-header {
-            padding: 16px;
-            border-bottom: 1px solid #404040;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 18px;
-            font-weight: 600;
-            color: #fff;
-            margin-bottom: 16px;
-        }
-
-        .back-arrow {
-            width: 20px;
-            height: 20px;
-            opacity: 0.7;
-        }
-
-        .new-chat-btn {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: none;
-            border: none;
-            color: #ff6b35;
-            font-size: 14px;
-            padding: 8px 0;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-
-        .new-chat-btn:hover {
-            opacity: 0.8;
-        }
-
-        .plus-icon {
-            width: 16px;
-            height: 16px;
-            background-color: #ff6b35;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            color: white;
-        }
-
-        .sidebar-nav {
-            padding: 16px;
-            border-bottom: 1px solid #404040;
-        }
-
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 8px 0;
-            color: #b3b3b3;
-            font-size: 14px;
-            cursor: pointer;
-            transition: color 0.2s;
-        }
-
-        .nav-item:hover {
-            color: #fff;
-        }
-
-        .nav-icon {
-            width: 16px;
-            height: 16px;
-            opacity: 0.7;
-        }
-
-        .sidebar-content {
-            flex: 1;
-            padding: 16px;
-            overflow-y: auto;
-        }
-
-        .section-title {
-            font-size: 12px;
-            color: #808080;
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .recent-items {
-            min-height: 20px;
-        }
-
-        .recent-item {
-            padding: 8px 0;
-            color: #b3b3b3;
-            font-size: 13px;
-            cursor: pointer;
-            transition: color 0.2s;
-            line-height: 1.4;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .recent-item:hover {
-            color: #fff;
-        }
-
-        .empty-state {
-            padding: 8px 0;
-            text-align: center;
-        }
-
-        .sidebar-footer {
-            padding: 16px;
-            border-top: 1px solid #404040;
-        }
-
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-        }
-
-        .user-avatar {
-            width: 24px;
-            height: 24px;
-            background-color: #ff6b35;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
-            color: white;
-        }
-
-        .user-details {
-            flex: 1;
-        }
-
-        .user-name {
-            font-size: 14px;
-            color: #fff;
-            font-weight: 500;
-        }
-
-        .user-plan {
-            font-size: 12px;
-            color: #808080;
-        }
-
-        .chevron-down {
-            width: 16px;
-            height: 16px;
-            opacity: 0.5;
-        }
-
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            background-color: #1a1a1a;
-        }
-
-        .content-area {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            max-width: 800px;
-            margin: 0 auto;
-            width: 100%;
-            position: relative;
-        }
-
-        .welcome-screen {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            flex: 1;
-            padding: 40px;
-        }
-
-        .chat-container {
-            display: none;
-            flex-direction: column;
-            height: 100vh;
-            max-height: 100vh;
-            overflow: hidden;
-        }
-
-        .chat-container.active {
-            display: flex;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding: 20px;
-            margin-bottom: 20px;
-            height: calc(100vh - 200px);
-            min-height: 0;
-            scrollbar-width: thin;
-            scrollbar-color: #404040 #262626;
-            scroll-behavior: smooth;
-        }
-
-        .chat-messages::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .chat-messages::-webkit-scrollbar-track {
-            background: #262626;
-            border-radius: 4px;
-        }
-
-        .chat-messages::-webkit-scrollbar-thumb {
-            background: #404040;
-            border-radius: 4px;
-        }
-
-        .chat-messages::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-
-        .message {
-            margin-bottom: 24px;
-            display: flex;
-            gap: 12px;
-        }
-
-        .message.user {
-            flex-direction: row-reverse;
-        }
-
-        .message-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            font-weight: 600;
-            flex-shrink: 0;
-        }
-
-        .message.user .message-avatar {
-            background-color: #ff6b35;
-            color: white;
-        }
-
-        .message.assistant .message-avatar {
-            background-color: #4a90e2;
-            color: white;
-        }
-
-        .message-content {
-            max-width: 70%;
-            background-color: #262626;
-            border-radius: 12px;
-            padding: 16px;
-            color: #e5e5e5;
-            line-height: 1.5;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-            white-space: pre-wrap;
-        }
-        .message.assistant .message-content {
-            padding: 0; /* Remove padding for container of artifacts */
-        }
-        .message-text-part {
-            padding: 16px;
-            white-space: pre-wrap;
-        }
-
-        .message.user .message-content {
-            background-color: #ff6b35;
-            color: white;
-            padding: 16px; /* Restore padding for user messages */
-        }
-
-        .typing-indicator {
-            display: none;
-            align-items: center;
-            gap: 8px;
-            color: #808080;
-            font-style: italic;
-            padding: 16px;
-        }
-
-        .typing-dots {
-            display: flex;
-            gap: 4px;
-        }
-
-        .typing-dot {
-            width: 6px;
-            height: 6px;
-            background-color: #808080;
-            border-radius: 50%;
-            animation: typing 1.4s infinite ease-in-out;
-        }
-
-        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
-        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
-
-        @keyframes typing {
-            0%, 80%, 100% {
-                transform: scale(1);
-                opacity: 0.5;
-            }
-            40% {
-                transform: scale(1.2);
-                opacity: 1;
-            }
-        }
-
-        .greeting {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 40px;
-            font-size: 32px;
-            font-weight: 400;
-            color: #fff;
-        }
-
-        .sun-icon {
-            width: 32px;
-            height: 32px;
-            color: #ff6b35;
-        }
-
-        .search-container {
-            width: 100%;
-            max-width: 600px;
-            position: relative;
-            margin-bottom: 20px;
-        }
-
-        .chat-container .search-container {
-            position: sticky;
-            bottom: 0;
-            background-color: #1a1a1a;
-            padding: 20px 0;
-            margin: 0;
-            max-width: none;
-        }
-
-        .search-input {
-            width: 100%;
-            padding: 16px 120px 16px 16px;
-            background-color: #262626;
-            border: 1px solid #404040;
-            border-radius: 12px;
-            color: #fff;
-            font-size: 16px;
-            outline: none;
-            transition: border-color 0.2s;
-            resize: none;
-            min-height: 50px;
-            max-height: 150px;
-            font-family: inherit;
-        }
-
-        .search-input:focus {
-            border-color: #ff6b35;
-        }
-
-        .search-input::placeholder {
-            color: #808080;
-        }
-
-        .search-actions {
-            position: absolute;
-            right: 8px;
-            top: 50%;
-            transform: translateY(-50%);
-            display: flex;
-            gap: 4px;
-        }
-
-        .search-btn {
-            padding: 8px;
-            background: none;
-            border: none;
-            color: #808080;
-            cursor: pointer;
-            border-radius: 6px;
-            transition: background-color 0.2s;
-        }
-
-        .search-btn:hover {
-            background-color: #404040;
-        }
-
-        .send-btn {
-            padding: 8px;
-            background-color: #ff6b35;
-            border: none;
-            color: white;
-            cursor: pointer;
-            border-radius: 6px;
-            transition: background-color 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .send-btn:hover {
-            background-color: #e55a2b;
-        }
-
-        .send-btn:disabled {
-            background-color: #404040;
-            cursor: not-allowed;
-        }
-
-        .model-selector {
-            align-self: flex-end;
-            margin-bottom: 20px;
-            margin-right: 60px;
-        }
-
-        .model-btn {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: none;
-            border: none;
-            color: #b3b3b3;
-            font-size: 14px;
-            cursor: pointer;
-            padding: 8px 12px;
-            border-radius: 6px;
-            transition: background-color 0.2s;
-        }
-
-        .model-btn:hover {
-            background-color: #262626;
-        }
-
-        .action-buttons {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .action-btn {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 12px 20px;
-            background-color: #262626;
-            border: 1px solid #404040;
-            border-radius: 8px;
-            color: #e5e5e5;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-decoration: none;
-        }
-
-        .action-btn:hover {
-            background-color: #333;
-            border-color: #555;
-            transform: translateY(-1px);
-        }
-
-        .action-icon {
-            width: 16px;
-            height: 16px;
-            opacity: 0.8;
-        }
-        
-        /* Artifact Canvas Styles */
-        .artifact-canvas {
-            background-color: #0d0d0d;
-            border: 1px solid #404040;
-            border-radius: 8px;
-            margin: 16px;
-            overflow: hidden;
-        }
-
-        .artifact-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-color: #2a2a2a;
-            padding: 8px 12px;
-            border-bottom: 1px solid #404040;
-        }
-
-        .artifact-title {
-            font-size: 13px;
-            font-weight: 500;
-            color: #b3b3b3;
-        }
-
-        .artifact-actions {
-            display: flex;
-            gap: 8px;
-        }
-
-        .artifact-btn {
-            background: none;
-            border: 1px solid #555;
-            color: #b3b3b3;
-            padding: 4px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.2s;
-        }
-
-        .artifact-btn:hover {
-            background-color: #404040;
-            color: #fff;
-        }
-        
-        .artifact-btn.view-btn {
-            border-color: #4a90e2;
-            color: #4a90e2;
-        }
-        .artifact-btn.view-btn:hover {
-            background-color: #4a90e2;
-            color: #fff;
-        }
-
-        .artifact-btn svg {
-            width: 14px;
-            height: 14px;
-        }
-
-        .artifact-code {
-            padding: 12px;
-            max-height: 400px;
-            overflow: auto;
-            scrollbar-width: thin;
-            scrollbar-color: #404040 #1a1a1a;
-        }
-        
-        .artifact-code pre {
-            margin: 0;
-        }
-
-        .artifact-code code {
-            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-            font-size: 13px;
-            color: #e5e5e5;
-            white-space: pre;
-        }
-
-        @media (max-width: 768px) {
-            .sidebar {
-                width: 240px;
-            }
-            
-            .greeting {
-                font-size: 24px;
-            }
-            
-            .action-buttons {
-                flex-direction: column;
-                width: 100%;
-            }
-            
-            .action-btn {
-                justify-content: center;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <!-- Sidebar -->
-        <div class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo">
-                    <svg class="back-arrow" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-                    </svg>
-                    Claude
-                </div>
-                <button class="new-chat-btn" id="newChatBtn">
-                    <div class="plus-icon">+</div>
-                    New chat
-                </button>
-            </div>
-            
-            <div class="sidebar-nav">
-                <div class="nav-item">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z"/>
-                    </svg>
-                    Chats
-                </div>
-                <div class="nav-item">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                    </svg>
-                    Projects
-                </div>
-                <div class="nav-item">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                    </svg>
-                    Artifacts
-                </div>
-            </div>
-            
-            <div class="sidebar-content">
-                <div class="section-title">Recents</div>
-                <div class="recent-items" id="recentItems">
-                    <div class="empty-state" id="emptyState">
-                        <span style="color: #666; font-size: 13px; font-style: italic;">No recent conversations</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="sidebar-footer">
-                <div class="user-info">
-                    <div class="user-avatar">H</div>
-                    <div class="user-details">
-                        <div class="user-name">Hassan</div>
-                        <div class="user-plan">Pro plan</div>
-                    </div>
-                    <svg class="chevron-down" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-                    </svg>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Main Content -->
-        <div class="main-content">
-            <div class="content-area">
-                <!-- Welcome Screen -->
-                <div class="welcome-screen" id="welcomeScreen">
-                    <div class="greeting">
-                        <svg class="sun-icon" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>
-                        </svg>
-                        Good morning, Hassan
-                    </div>
-                    
-                    <div class="search-container">
-                        <textarea class="search-input" id="welcomeInput" placeholder="How can I help you today?" rows="1"></textarea>
-                        <div class="search-actions">
-                            <button class="search-btn" id="researchBtn">Research</button>
-                            <button class="send-btn" id="sendBtn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div style="max-width: 600px; margin-bottom: 15px; padding: 12px; background-color: #2a2a2a; border-radius: 8px; border: 1px solid #404040;">
-                        <div style="font-size: 13px; color: #b3b3b3; text-align: center; margin-bottom: 10px;">
-                            💡 <strong>First time?</strong> A small popup will appear for authentication - please allow it to enable free Claude access via Puter.js
-                        </div>
-                        <div style="font-size: 12px; color: #808080; text-align: center; margin-bottom: 10px;" id="protocolNotice">
-                            <!-- This will be populated by JS -->
-                        </div>
-                        <div style="text-align: center;">
-                            <button id="authButton" style="background-color: #ff6b35; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px;">
-                                🔐 Authenticate with Puter
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="model-selector">
-                        <button class="model-btn" id="modelSelector">
-                            <span id="currentModel">Claude Sonnet 4</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
-                            </svg>
-                        </button>
-                    </div>
-                    
-                    <div class="action-buttons">
-                        <button class="action-btn" data-prompt="Help me write">
-                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-                            </svg>
-                            Write
-                        </button>
-                        <button class="action-btn" data-prompt="Teach me about">
-                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6L23 9l-11-6zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
-                            </svg>
-                            Learn
-                        </button>
-                        <button class="action-btn" data-prompt="Help me code">
-                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0L19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/>
-                            </svg>
-                            Code
-                        </button>
-                        <button class="action-btn" data-prompt="Help me with daily tasks">
-                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                            </svg>
-                            Life stuff
-                        </button>
-                        <button class="action-btn" data-prompt="Help me connect my apps">
-                            <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H6.99C4.79 7 3 8.79 3 11s1.79 4 4 4H11v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1H13V17h4.01c2.2 0 4-1.79 4-4s-1.8-4-4.01-4z"/>
-                            </svg>
-                            Connect apps
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Chat Container -->
-                <div class="chat-container" id="chatContainer">
-                    <div class="chat-messages" id="chatMessages"></div>
-                    
-                    <div class="typing-indicator" id="typingIndicator">
-                        <div class="message-avatar">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                            </svg>
-                        </div>
-                        <span>Claude is typing</span>
-                        <div class="typing-dots">
-                            <div class="typing-dot"></div>
-                            <div class="typing-dot"></div>
-                            <div class="typing-dot"></div>
-                        </div>
-                    </div>
-                    
-                    <div class="search-container">
-                        <textarea class="search-input" id="chatInput" placeholder="Message Claude..." rows="1"></textarea>
-                        <div class="search-actions">
-                            <button class="model-btn" id="chatModelSelector" style="padding: 6px 8px; font-size: 12px;">
-                                <span id="chatCurrentModel">Sonnet 4</span>
-                            </button>
-                            <button class="send-btn" id="chatSendBtn">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Global state
-        const availableModels = [
-            { apiName: 'claude-sonnet-4', displayName: 'Claude Sonnet 4', shortName: 'Sonnet 4' },
-            { apiName: 'claude-opus-4', displayName: 'Claude Opus 4', shortName: 'Opus 4' },
-            { apiName: 'claude-3-7-sonnet', displayName: 'Claude 3.7 Sonnet', shortName: 'Sonnet 3.7' }
-        ];
-        let currentModel = availableModels[0].apiName;
-        let chatHistory = [];
-        let isStreaming = false;
-        let recentConversations = [];
-        let currentConversationId = null;
-
-        // Initialize when page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('Initializing Claude interface...');
-            initializeInterface();
-            updateModelDisplay();
-            updateProtocolNotice();
-        });
-
-        function updateProtocolNotice() {
-            const protocolNotice = document.getElementById('protocolNotice');
-            if (protocolNotice) {
-                if (window.location.protocol === 'file:') {
-                    protocolNotice.innerHTML = '✅ <strong>File mode:</strong> Authentication should work perfectly here!';
-                    protocolNotice.style.color = '#22c55e';
-                } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                    protocolNotice.innerHTML = '⚠️ <strong>Server mode:</strong> If auth fails, browser profile issues are likely. See guide below.';
-                    protocolNotice.style.color = '#f59e0b';
-                } else {
-                    protocolNotice.innerHTML = '🌐 <strong>Web mode:</strong> Make sure popups are allowed for this domain.';
-                    protocolNotice.style.color = '#3b82f6';
-                }
-            }
-        }
-
-        async function handleManualAuth() {
-            const authButton = document.getElementById('authButton');
-            
-            try {
-                if (authButton) {
-                    authButton.textContent = '🔄 Authenticating...';
-                    authButton.disabled = true;
-                }
-                
-                console.log('🔐 Manually triggering Puter authentication...');
-                
-                // Trigger authentication with a simple test call
-                const authResponse = await puter.ai.chat("test", {model: 'claude-sonnet-4'});
-                
-                console.log('✅ Raw auth response:', authResponse);
-
-                // Check for a successful response structure
-                if (authResponse && (authResponse.message?.content || authResponse.success !== false)) {
-                     console.log('✅ Authentication successful!');
-                    if (authButton) {
-                        authButton.textContent = '✅ Authenticated';
-                        authButton.style.backgroundColor = '#22c55e';
-                        setTimeout(() => {
-                           const authBox = authButton.closest('div[style*="max-width: 600px"]');
-                           if(authBox) authBox.style.display = 'none';
-                        }, 2000);
-                    }
-                } else {
-                    throw new Error('Authentication response indicates failure.');
-                }
-                
-            } catch (error) {
-                console.error('❌ Manual authentication failed:', error);
-                
-                if (authButton) {
-                    authButton.textContent = '❌ Auth Failed - Try Guide';
-                    authButton.disabled = false;
-                    authButton.style.backgroundColor = '#dc2626';
-                }
-                
-                // --- ENHANCED ERROR MESSAGE ---
-                const troubleshootGuide = `
-⚠️ AUTHENTICATION FAILED!
-
-This usually happens because of your browser profile settings (extensions, cache, etc.), NOT a bug in the code.
-
-As you noticed, it works in a new Guest or Incognito profile. Here is how to fix it in your MAIN profile:
-
---- TROUBLESHOOTING GUIDE ---
-
-✅ QUICKEST FIX (TRY FIRST):
-1.  🥷 Use Incognito/Private Mode:
-    • Press Ctrl+Shift+N (Chrome/Edge) or Ctrl+Shift+P (Firefox).
-    • Open this HTML file there. This is the fastest workaround.
-
-🔧 TO FIX YOUR MAIN PROFILE (TRY IN ORDER):
-2.  🔌 Disable Extensions:
-    • Go to your browser's extensions page (e.g., chrome://extensions).
-    • TEMPORARILY disable ALL extensions, especially ad-blockers (uBlock, AdBlock) and privacy blockers.
-    • Refresh this page and try authenticating again.
-
-3.  🧹 Clear Site Data for Puter:
-    • Go to puter.com, click the 🔒 icon in the address bar -> Site Settings/Cookies and site data -> Delete data.
-    • Refresh this page and try again.
-
-4.  🍪 Allow Third-Party Cookies:
-    • Go to your browser's cookie settings (e.g., chrome://settings/cookies).
-    • Ensure "Block third-party cookies" is NOT enabled, or add "[*.]puter.com" to the allowed list.
-
-If you are running this from a local server (like localhost), the issue is almost certainly extensions or cookie settings.
-`;
-                alert(troubleshootGuide);
-            }
-        }
-
-        function initializeInterface() {
-            const welcomeInput = document.getElementById('welcomeInput');
-            const chatInput = document.getElementById('chatInput');
-            const sendBtn = document.getElementById('sendBtn');
-            const chatSendBtn = document.getElementById('chatSendBtn');
-            const newChatBtn = document.getElementById('newChatBtn');
-            const actionBtns = document.querySelectorAll('.action-btn');
-            const modelSelectors = document.querySelectorAll('#modelSelector, #chatModelSelector');
-            const authButton = document.getElementById('authButton');
-
-            if (authButton) authButton.addEventListener('click', handleManualAuth);
-
-            [welcomeInput, chatInput].forEach(textarea => {
-                if (textarea) {
-                    textarea.addEventListener('input', () => autoResize(textarea));
-                    textarea.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault();
-                            if (textarea === welcomeInput) handleWelcomeMessage();
-                            else handleChatMessage();
-                        }
-                    });
-                }
-            });
-
-            if (sendBtn) sendBtn.addEventListener('click', handleWelcomeMessage);
-            if (chatSendBtn) chatSendBtn.addEventListener('click', handleChatMessage);
-            if (newChatBtn) newChatBtn.addEventListener('click', startNewChat);
-
-            actionBtns.forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const prompt = this.getAttribute('data-prompt');
-                    if (prompt && welcomeInput) {
-                        welcomeInput.value = prompt;
-                        welcomeInput.focus();
-                        autoResize(welcomeInput);
-                    }
-                });
-            });
-
-            modelSelectors.forEach(selector => {
-                if (selector) selector.addEventListener('click', toggleModel);
-            });
-
-            if (welcomeInput) welcomeInput.focus();
-            console.log('✅ Interface initialized');
-        }
-
-        function updateModelDisplay() {
-            const model = availableModels.find(m => m.apiName === currentModel);
-            if (!model) {
-                console.error("Model not found in available models:", currentModel);
-                return;
-            }
-            document.getElementById('currentModel').textContent = model.displayName;
-            document.getElementById('chatCurrentModel').textContent = model.shortName;
-        }
-
-        function toggleModel() {
-            const currentIndex = availableModels.findIndex(m => m.apiName === currentModel);
-            const nextIndex = (currentIndex + 1) % availableModels.length;
-            currentModel = availableModels[nextIndex].apiName;
-            updateModelDisplay();
-            console.log('🔄 Model switched to:', availableModels[nextIndex].displayName);
-        }
-
-        async function handleWelcomeMessage() {
-            const welcomeInput = document.getElementById('welcomeInput');
-            const message = welcomeInput.value.trim();
-            if (!message || isStreaming) return;
-            console.log('📤 Sending welcome message:', message);
-            createNewConversation(message);
-            switchToChatView();
-            await sendMessage(message);
-        }
-
-        async function handleChatMessage() {
-            const chatInput = document.getElementById('chatInput');
-            const message = chatInput.value.trim();
-            if (!message || isStreaming) return;
-            console.log('📤 Sending chat message:', message);
-            chatInput.value = '';
-            autoResize(chatInput);
-            await sendMessage(message);
-        }
-
-        function createNewConversation(firstMessage) {
-            currentConversationId = 'conv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-            const title = firstMessage.length > 50 ? firstMessage.substring(0, 50) + '...' : firstMessage;
-            const conversation = {
-                id: currentConversationId,
-                title: title,
-                messages: [],
-                timestamp: new Date(),
-                model: currentModel
-            };
-            recentConversations.unshift(conversation);
-            if (recentConversations.length > 10) {
-                recentConversations = recentConversations.slice(0, 10);
-            }
-            updateRecentItems();
-            console.log('📝 Created new conversation:', title);
-        }
-
-        function updateRecentItems() {
-            const recentItemsContainer = document.getElementById('recentItems');
-            recentItemsContainer.innerHTML = '';
-            if (recentConversations.length === 0) {
-                const emptyDiv = document.createElement('div');
-                emptyDiv.className = 'empty-state';
-                emptyDiv.innerHTML = '<span style="color: #666; font-size: 13px; font-style: italic;">No recent conversations</span>';
-                recentItemsContainer.appendChild(emptyDiv);
-            } else {
-                recentConversations.forEach(conversation => {
-                    const itemDiv = document.createElement('div');
-                    itemDiv.className = 'recent-item';
-                    itemDiv.textContent = conversation.title;
-                    itemDiv.addEventListener('click', () => loadConversation(conversation.id));
-                    recentItemsContainer.appendChild(itemDiv);
-                });
-            }
-        }
-
-        function loadConversation(conversationId) {
-            const conversation = recentConversations.find(conv => conv.id === conversationId);
-            if (!conversation) return;
-            currentConversationId = conversationId;
-            chatHistory = [...conversation.messages];
-            currentModel = conversation.model;
-            updateModelDisplay();
-            switchToChatView();
-            const chatMessages = document.getElementById('chatMessages');
-            chatMessages.innerHTML = '';
-            conversation.messages.forEach(msg => {
-                addMessage(msg.content, msg.role);
-            });
-            document.getElementById('chatInput').focus();
-            console.log('📂 Loaded conversation:', conversation.title);
-        }
-
-        function switchToChatView() {
-            document.getElementById('welcomeScreen').style.display = 'none';
-            document.getElementById('chatContainer').classList.add('active');
-            console.log('🔄 Switched to chat view');
-        }
-
-        function startNewChat() {
-            chatHistory = [];
-            currentConversationId = null;
-            
-            // --- BUG FIX: Reset model to default on new chat ---
-            currentModel = availableModels[0].apiName;
-            updateModelDisplay();
-            
-            const welcomeScreen = document.getElementById('welcomeScreen');
-            const chatContainer = document.getElementById('chatContainer');
-            const chatMessages = document.getElementById('chatMessages');
-            const welcomeInput = document.getElementById('welcomeInput');
-            
-            if (welcomeScreen) welcomeScreen.style.display = 'flex';
-            if (chatContainer) chatContainer.classList.remove('active');
-            if (chatMessages) chatMessages.innerHTML = '';
-            if (welcomeInput) {
-                welcomeInput.value = '';
-                autoResize(welcomeInput);
-                welcomeInput.focus();
-            }
-            autoResize(document.getElementById('chatInput'));
-            
-            console.log('🆕 Started new chat, model reset to default.');
-        }
-
-        async function sendMessage(message) {
-            if (isStreaming) return;
-            
-            console.log('🚀 Starting to send message...');
-            addMessage(message, 'user');
-            showTypingIndicator();
-            setInputState(false);
-
-            chatHistory.push({ role: 'user', content: message });
-            
-            try {
-                isStreaming = true;
-                if (typeof puter === 'undefined') { throw new Error('Puter.js is not available.'); }
-                console.log('📡 Calling Puter AI with model:', currentModel, 'and full history.');
-                
-                const response = await puter.ai.chat(chatHistory, {
-                    model: currentModel,
-                    stream: true
-                });
-
-                if (response && response.success === false) {
-                    throw new Error('Authentication required. Please click the authenticate button and allow the popup.');
-                }
-                
-                const { messageContent } = addMessage('', 'assistant');
-                hideTypingIndicator();
-                let fullResponse = '';
-                
-                for await (const part of response) {
-                    if (part?.text) {
-                        fullResponse += part.text;
-                        renderFormattedMessage(fullResponse, messageContent);
-                        scrollToBottom();
-                    }
-                }
-                
-                console.log('✅ Streaming complete.');
-                renderFormattedMessage(fullResponse, messageContent); 
-                
-                chatHistory.push({ role: 'assistant', content: fullResponse });
-                updateCurrentConversation();
-                
-            } catch (error) {
-                console.error('❌ Error in sendMessage:', error);
-                hideTypingIndicator();
-                addMessage('Sorry, I encountered an error: ' + (error.message || 'Unknown error.'), 'assistant', true);
-                
-                // FIX: The API call failed, so the optimistic user message added to the history
-                // resulted in an invalid state. Remove it to allow the user to try again.
-                if (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
-                    chatHistory.pop();
-                }
-
-            } finally {
-                isStreaming = false;
-                setInputState(true);
-                document.getElementById('chatInput')?.focus();
-            }
-        }
-
-        function updateCurrentConversation() {
-            if (!currentConversationId) return;
-            const conversation = recentConversations.find(conv => conv.id === currentConversationId);
-            if (conversation) {
-                conversation.messages = [...chatHistory];
-                conversation.timestamp = new Date();
-                const index = recentConversations.indexOf(conversation);
-                if (index > 0) {
-                    recentConversations.splice(index, 1);
-                    recentConversations.unshift(conversation);
-                    updateRecentItems();
-                }
-            }
-        }
-
-        function addMessage(content, role, isError = false) {
-            const chatMessages = document.getElementById('chatMessages');
-            const messageId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${role}`;
-            messageDiv.setAttribute('data-message-id', messageId);
-            
-            const avatar = document.createElement('div');
-            avatar.className = 'message-avatar';
-            avatar.innerHTML = role === 'user' ? 'H' : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`;
-            
-            const messageContent = document.createElement('div');
-            messageContent.className = 'message-content';
-            
-            if (role === 'assistant') renderFormattedMessage(content, messageContent);
-            else messageContent.textContent = content;
-            
-            if (isError) messageContent.style.color = '#ff6b6b';
-            
-            messageDiv.appendChild(avatar);
-            messageDiv.appendChild(messageContent);
-            chatMessages.appendChild(messageDiv);
-            
-            scrollToBottom();
-            return { messageId, messageContent };
-        }
-        
-        function renderFormattedMessage(content, container) {
-            container.innerHTML = ''; // Clear previous content
-            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-            let lastIndex = 0;
-            let match;
-
-            while ((match = codeBlockRegex.exec(content)) !== null) {
-                if (match.index > lastIndex) {
-                    const textPart = document.createElement('div');
-                    textPart.className = 'message-text-part';
-                    textPart.textContent = content.substring(lastIndex, match.index);
-                    container.appendChild(textPart);
-                }
-
-                const [fullMatch, language, code] = match;
-                container.appendChild(createArtifactCanvas(code.trim(), language || 'text'));
-                lastIndex = match.index + fullMatch.length;
-            }
-
-            if (lastIndex < content.length) {
-                 const textPart = document.createElement('div');
-                textPart.className = 'message-text-part';
-                textPart.textContent = content.substring(lastIndex);
-                container.appendChild(textPart);
-            }
-            
-            if (container.children.length === 0 && content) {
-                 const textPart = document.createElement('div');
-                textPart.className = 'message-text-part';
-                textPart.textContent = content;
-                container.appendChild(textPart);
-            }
-        }
-
-        function createArtifactCanvas(code, language) {
-            const canvas = document.createElement('div');
-            canvas.className = 'artifact-canvas';
-
-            const header = document.createElement('div');
-            header.className = 'artifact-header';
-            
-            const title = document.createElement('div');
-            title.className = 'artifact-title';
-            title.textContent = language ? `${language} code` : 'Code Artifact';
-            
-            const actions = document.createElement('div');
-            actions.className = 'artifact-actions';
-
-            if (language.toLowerCase() === 'html') {
-                const viewBtn = document.createElement('button');
-                viewBtn.className = 'artifact-btn view-btn';
-                viewBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg> View`;
-                viewBtn.onclick = () => {
-                    const blob = new Blob([code], { type: 'text/html' });
-                    window.open(URL.createObjectURL(blob), '_blank');
-                };
-                actions.appendChild(viewBtn);
-            }
-            
-            const copyBtn = document.createElement('button');
-            copyBtn.className = 'artifact-btn';
-            const copyIcon = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy`;
-            copyBtn.innerHTML = copyIcon;
-            copyBtn.onclick = () => {
-                navigator.clipboard.writeText(code).then(() => {
-                    copyBtn.textContent = 'Copied!';
-                    setTimeout(() => { copyBtn.innerHTML = copyIcon; }, 2000);
-                });
-            };
-
-            const downloadBtn = document.createElement('button');
-            downloadBtn.className = 'artifact-btn';
-            downloadBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg> Download`;
-            downloadBtn.onclick = () => {
-                const extensionMap = { javascript: 'js', python: 'py', html: 'html', css: 'css', json: 'json', java: 'java', csharp: 'cs', cpp: 'cpp', ruby: 'rb', go: 'go', rust: 'rs', shell: 'sh', bash: 'sh' };
-                const extension = extensionMap[language.toLowerCase()] || 'txt';
-                const filename = `claude-code.${extension}`;
-                const blob = new Blob([code], { type: 'text/plain' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = filename;
-                a.click();
-                a.remove();
-            };
-
-            actions.appendChild(copyBtn);
-            actions.appendChild(downloadBtn);
-            header.appendChild(title);
-            header.appendChild(actions);
-
-            const codeArea = document.createElement('div');
-            codeArea.className = 'artifact-code';
-            const pre = document.createElement('pre');
-            const codeEl = document.createElement('code');
-            codeEl.textContent = code;
-            pre.appendChild(codeEl);
-            codeArea.appendChild(pre);
-
-            canvas.appendChild(header);
-            canvas.appendChild(codeArea);
-
-            return canvas;
-        }
-
-        function showTypingIndicator() {
-            const typingIndicator = document.getElementById('typingIndicator');
-            if (typingIndicator) {
-                typingIndicator.style.display = 'flex';
-                scrollToBottom();
-            }
-        }
-
-        function hideTypingIndicator() {
-            document.getElementById('typingIndicator').style.display = 'none';
-        }
-
-        function setInputState(enabled) {
-            const inputs = [
-                document.getElementById('welcomeInput'),
-                document.getElementById('chatInput'),
-                document.getElementById('sendBtn'),
-                document.getElementById('chatSendBtn')
-            ];
-            inputs.forEach(input => {
-                if (input) {
-                    input.disabled = !enabled;
-                    input.style.opacity = enabled ? '1' : '0.6';
-                }
-            });
-        }
-
-        function scrollToBottom() {
-            const chatMessages = document.getElementById('chatMessages');
-            if (chatMessages) {
-                requestAnimationFrame(() => {
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
-                });
-            }
-        }
-
-        function autoResize(textarea) {
-            if (!textarea) return;
-            textarea.style.height = 'auto';
-            textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
-        }
-    </script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RE Engine Model Viewer</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--p:#fff;--s:#f5f5f5;--t:#111;--t2:#666;--b:rgba(0,0,0,.15)}
+@media(prefers-color-scheme:dark){:root{--p:#1e1e1e;--s:#2a2a2a;--t:#f0f0f0;--t2:#aaa;--b:rgba(255,255,255,.18)}}
+body{font:13px -apple-system,'Segoe UI',sans-serif;color:var(--t);background:var(--s)}
+.wrap{max-width:960px;margin:auto;padding:2rem 1rem}h1{font-size:22px;font-weight:500}p{color:var(--t2);margin:4px 0 16px;line-height:1.5}
+.card{background:var(--p);border:.5px solid var(--b);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.drop{display:block;border:1.5px dashed var(--b);border-radius:8px;padding:1.5rem;text-align:center;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,select,input[type=number]{font:inherit;padding:6px 12px;border-radius:8px;border:.5px solid var(--b);background:var(--p);color:var(--t)}
+input[type=number]{width:70px}#sl{flex:1;min-width:160px}
+#stage{height:min(62vh,540px);border:.5px solid var(--b);border-radius:8px;overflow:hidden;background:#59606e}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#info{margin-top:8px;color:var(--t2);white-space:pre-line}
+fieldset{border:.5px solid var(--b);padding:4px 8px}fieldset label{display:flex;justify-content:space-between;gap:6px;margin:3px 0}fieldset input[type=number]{width:96px;padding:2px 6px}.dlg{align-items:flex-start;gap:24px}.dlg .row{margin:4px 0}.look{display:flex;gap:12px}
+</style></head><body><div class="wrap">
+<h1>RE Engine Model Viewer</h1>
+<p>Load a .mesh, its .mdf2, .motlist files and PNG textures. Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom. Everything stays in your browser.</p>
+<div class="card"><label class="drop" id="dz">Click or drop model files<input type="file" id="fi" multiple hidden></label><div id="info"></div></div>
+<div class="card"><div class="row" style="margin:0 0 10px"><label>Animation <select id="an"><option value="-1">Bind pose</option></select></label><button id="add">Add animation layer</button></div>
+<div id="layers" style="margin-bottom:10px"></div>
+<div id="stage"></div>
+<div class="row"><span id="who">Click a part to select it.</span><button id="hide" disabled>Hide (H)</button><button id="undo" disabled>Undo hide</button><button id="all">Show all hidden</button></div>
+<div class="row"><button id="pl">Play</button><button id="st">Step</button><label><input type="checkbox" id="lp" checked> Loop</label><input type="range" id="sl" min="0" max="0" step="0.01" value="0"><span id="fl"></span><label>Source FPS <input type="number" id="fps" value="60" min="1"></label></div>
+<div class="row"><label><input type="checkbox" id="wf"> Wireframe</label><label><input type="checkbox" id="sk"> Skeleton</label><label><input type="checkbox" id="lit"> Lighting</label><button id="fit">Fit view</button><button id="mine">My camera</button></div>
+<div class="row dlg"><div><b>Camera</b><div class="row"><fieldset><legend>Absolute:World</legend><label>X <input type="number" step="any" id="cx" value=""></label><label>Y <input type="number" step="any" id="cy" value=""></label><label>Z <input type="number" step="any" id="cz" value=""></label></fieldset><fieldset><legend>Offset:World</legend><label>X <input type="number" step="any" id="ocx" value="0"></label><label>Y <input type="number" step="any" id="ocy" value="0"></label><label>Z <input type="number" step="any" id="ocz" value="0"></label></fieldset></div><fieldset class="look"><legend>Look At:</legend><label>Dolly <input type="number" step="any" id="dolly" value=""></label><label>Roll <input type="number" step="any" id="roll" value="0"></label></fieldset></div><div><b>Target</b><div class="row"><fieldset><legend>Absolute:World</legend><label>X <input type="number" step="any" id="tx" value=""></label><label>Y <input type="number" step="any" id="ty" value=""></label><label>Z <input type="number" step="any" id="tz" value=""></label></fieldset><fieldset><legend>Offset:World</legend><label>X <input type="number" step="any" id="otx" value="0"></label><label>Y <input type="number" step="any" id="oty" value="0"></label><label>Z <input type="number" step="any" id="otz" value="0"></label></fieldset></div></div></div>
+<div class="row"><label>FOV (horizontal) <input type="number" step="any" id="fov" value="45" min="1" max="170"></label><label>Max units per model unit <input type="number" step="any" id="unit" value="100"></label></div>
+<div class="row" id="vars"></div>
+<div class="row"><button id="key">Add swap at this frame</button><label>Timeline length <input type="number" id="mlen" value="0" min="0"></label></div><div class="row" id="keys"></div><details style="margin-top:10px"><summary>Parts</summary><div class="row" id="parts"></div></details></div>
+<div class="card"><div class="row" style="margin:0"><label>Render size <input type="number" id="rw" min="16" max="8192" placeholder="auto"> × <input type="number" id="rh" min="16" max="8192" placeholder="auto"></label><select id="preset"><option value="x">Window size</option><option value="640x480">640×480</option><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option><option value="3840x2160">3840×2160</option><option value="1024x1024">1024×1024</option></select><button id="png">Current frame → PNG</button><button id="webp">Animation → WebP</button><label>Output FPS <input type="number" id="ofps" value="30" min="1"></label></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+//PARSE
+const rd=ab=>{const d=new DataView(ab),u8=new Uint8Array(ab);const R={d,u8,
+ u8at:o=>u8[o],u16:o=>d.getUint16(o,true),u32:o=>d.getUint32(o,true),f:o=>d.getFloat32(o,true),
+ u64:o=>d.getUint32(o,true)+d.getUint32(o+4,true)*4294967296,
+ str(o){let e=o;while(u8[e])e++;return new TextDecoder().decode(u8.subarray(o,e))},
+ w(o){let e=o;while(u8[e]|u8[e+1])e+=2;return new TextDecoder('utf-16le').decode(u8.subarray(o,e))}};return R};
+function parseMesh(ab){
+ const r=rd(ab),lod=r.u64(32),vh=r.u64(72),bo=r.u64(104),ni=r.u64(112);
+ let no=r.u64(136);if(!no)no=r.u64(144);
+ if(!lod)throw Error('No LOD data in this mesh');
+ const matCount=r.u8at(lod+1),big=r.u8at(lod+6),name=i=>r.str(r.u64(no+i*8));
+ const eh=r.u64(vh),vb=r.u64(vh+8),fb=vb+r.u32(vh+28),el={};
+ for(let i=0;i<r.u16(vh+34);i++){const o=eh+i*8,t=r.u16(o);if(!(t in el))el[t]={s:r.u16(o+2),o:vb+r.u32(o+4)}}
+ const mats=[...Array(matCount)].map((_,i)=>name(r.u16(ni+i*2)));
+ const bones=[];let remap=[];
+ if(bo){const n=r.u32(bo),m=r.u32(bo+4),hier=r.u64(bo+16),loc=r.u64(bo+24),inv=r.u64(bo+40);
+  const m4=o=>Array.from({length:16},(_,k)=>r.f(o+k*4));
+  for(let i=0;i<n;i++)bones.push({name:name(matCount+i),parent:r.d.getInt16(hier+i*16+2,true),local:m4(loc+i*64),inv:m4(inv+i*64)});
+  for(let i=0;i<m;i++)remap.push(r.u16(bo+48+i*2))}
+ const subs=[],g=r.u64(lod+64),n=r.u8at(g),list=r.u64(g+8);
+ for(let j=0;j<n;j++){const mm=r.u64(list+j*8),ns=r.u8at(mm+1);
+  for(let k=0;k<ns;k++){const s=mm+16+k*24,mat=r.u16(s),cnt=r.u32(s+4),first=r.u32(s+8),base=r.u32(s+12);
+   const idx=new Uint32Array(cnt);let max=0;
+   for(let i=0;i<cnt;i++){idx[i]=big?r.u32(fb+(first+i)*4):r.u16(fb+(first+i)*2);if(idx[i]>max)max=idx[i]}
+   const V=cnt?max+1:0,pos=new Float32Array(V*3),nor=new Float32Array(V*3),uv=new Float32Array(V*2),si=new Uint16Array(V*4),sw=new Float32Array(V*4);
+   const half=o=>{const h=r.u16(o),e=h>>10&31,f=h&1023,sg=h>>15?-1:1;return sg*(e?Math.pow(2,e-15)*(1+f/1024):f*Math.pow(2,-24))};
+   for(let v=0;v<V;v++){const a=base+v;
+    for(let c=0;c<3;c++){pos[v*3+c]=r.f(el[0].o+a*el[0].s+c*4);if(el[1])nor[v*3+c]=r.d.getInt8(el[1].o+a*el[1].s+c)/127}
+    if(el[2]){uv[v*2]=half(el[2].o+a*el[2].s);uv[v*2+1]=half(el[2].o+a*el[2].s+2)}
+    if(el[4]&&remap.length){const o=el[4].o+a*el[4].s;
+     // three.js takes 4 influences: keep the 4 largest of 8
+     const top=[...Array(8)].map((_,q)=>[remap[r.u8at(o+q)]||0,r.u8at(o+8+q)]).sort((x,y)=>y[1]-x[1]).slice(0,4),sum=top.reduce((x,y)=>x+y[1],0)||1;
+     top.forEach(([b,w],q)=>{si[v*4+q]=b;sw[v*4+q]=w/sum})}}
+   subs.push({mat:mats[mat]||'mat'+mat,idx,pos,nor,uv,si,sw,skin:!!(el[4]&&remap.length)})}}
+ return {subs,bones};
+}
+function parseMdf(ab){
+ const r=rd(ab),out={};
+ for(let i=0;i<r.u16(6);i++){const e=16+i*100,th=r.u64(e+60),tex=[];
+  for(let t=0;t<r.u32(e+20);t++)tex.push({type:r.w(r.u64(th+t*32)),path:r.w(r.u64(th+t*32+16))});
+  const a=tex.find(t=>/^(Base(?!.*Normal)|ALB)/i.test(t.type))||tex.find(t=>/_ALB/i.test(t.path))||tex[0];
+  if(a)out[r.w(r.u64(e))]=a.path}
+ return out;
+}
+function parseMotlist(ab){
+ const r=rd(ab),ptr=r.u64(16),mots=[],seen=new Set();let shared=null;
+ for(let i=0;i<r.u32(48);i++){const m=r.u64(ptr+i*8);if(!m||seen.has(m)||r.u32(m+4)!==0x20746f6d)continue;seen.add(m);
+  const bh=r.u64(m+16),count=r.u16(m+112);let bones=null;
+  if(bh&&r.u64(m+bh+8)===count&&r.u64(m+bh)){const s=r.u64(m+bh);bones={};
+   for(let b=0;b<count;b++){const o=m+s+b*80;bones[r.u32(o+68)]=r.w(m+r.u64(o))}shared=shared||bones}
+  mots.push({m,bones,name:r.w(m+r.u64(m+88)),frames:r.f(m+96)})}
+ for(const mt of mots){const m=mt.m,names=mt.bones||shared||{},ch=m+r.u64(m+24);mt.tracks=[];
+  for(let c=0;c<r.u16(m+114);c++){const o=ch+c*12,flags=r.u16(o+2),bone=names[r.u32(o+4)];let t=m+r.u32(o+8);
+   for(let k=0;k<3;k++){if(!(flags&1<<k))continue;
+    const fl=r.u32(t),n=r.u32(t+4),fi=r.u32(t+8),fd=r.u32(t+12),up=r.u32(t+16);t+=20;
+    if(bone)mt.tracks.push({bone,type:k,...readKeys(r,m,k===1,fl,n,fi,fd,up)})}}}
+ return mots;
+}
+function readKeys(r,m,rot,flags,n,fi,fd,up){
+ const comp=flags&0xFF000,kc=flags>>>20,U=up?Array.from({length:8},(_,i)=>r.f(m+up+i*4)):Array(8).fill(0);
+ const [x,y,z,w,a,b,c]=U,times=[],vals=[];let o=m+fd;
+ for(let i=0;i<n;i++)times.push(!fi?0:kc===5?r.u32(m+fi+i*4):kc===2?r.u8at(m+fi+i):r.u16(m+fi+i*2));
+ const f=()=>{const v=r.f(o);o+=4;return v},s=()=>{const v=r.u16(o)/65535;o+=2;return v};
+ const bytes=k=>{let v=0n;for(let i=0;i<k;i++)v=v<<8n|BigInt(r.u8at(o++));return v};
+ const unpack=(p,bits)=>{const L=(1n<<BigInt(bits))-1n;return [0,1,2].map(i=>Number(p>>BigInt(bits*i)&L)/Number(L))};
+ const le=k=>{let v=0n;for(let i=0;i<k;i++)v|=BigInt(r.u8at(o++))<<BigInt(8*i);return v};
+ // ranges: rotations offset by the 2nd vector; positions/scales by (w, a, b)
+ const range=q=>rot?[x*q[0]+a,y*q[1]+b,z*q[2]+c]:[x*q[0]+w,y*q[1]+a,z*q[2]+b];
+ for(let i=0;i<n;i++){let v;
+  if(comp===0)v=rot?[f(),f(),f(),f()]:[f(),f(),f()];
+  else if(rot&&(comp===0xB0000||comp===0xC0000))v=[f(),f(),f()];
+  else if(comp===0x41000||comp===0x31000&&rot){const q=f();v=rot?[q,0,0]:[q,y,z]}
+  else if(comp===0x42000||comp===0x32000&&rot){const q=f();v=rot?[0,q,0]:[x,q,z]}
+  else if(comp===0x43000||comp===0x33000&&rot){const q=f();v=rot?[0,0,q]:[x,y,q]}
+  else if(comp===0x21000){const q=x*s()+y;v=rot?[q,0,0]:[q,z,w]}
+  else if(comp===0x22000){const q=s();v=rot?[0,x*q+y,0]:[y,x*q+z,w]}
+  else if(comp===0x23000){const q=s();v=rot?[0,0,x*q+y]:[y,z,x*q+w]}
+  else if(!rot&&comp===0x24000){const q=x*s()+a;v=[q,q,q]}
+  else if(!rot&&comp===0x44000){const q=x*f()+a;v=[q,q,q]}
+  else if(comp===0x20000)v=range(unpack(le(2),5));
+  else if(rot&&comp===0x30000)v=range([0,1,2].map(()=>r.u8at(o++)/255));
+  else if(comp===0x40000)v=range(unpack(le(4),10));
+  else if(rot&&comp===0x50000)v=range(unpack(bytes(5),13));
+  else if(rot&&comp===0x60000)v=range([s(),s(),s()]);
+  else if(rot&&comp===0x70000)v=range(unpack(bytes(7),18));
+  else if(comp===0x80000||comp===0x70000){const q=unpack(le(8),21);v=comp===0x70000?[x*q[0]+a,y*q[1]+b,z*q[2]+c]:range(q)}
+  else throw Error('Unsupported key compression 0x'+comp.toString(16));
+  if(rot&&v.length===3)v.push(Math.sqrt(Math.max(0,1-v[0]*v[0]-v[1]*v[1]-v[2]*v[2])));
+  vals.push(v)}
+ return {times,vals};
+}
+//END
+const $=id=>document.getElementById(id),T=THREE;
+const gl=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});$('stage').append(gl.domElement);
+gl.setPixelRatio(devicePixelRatio);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.001,5000),model=new T.Group();
+const hemi=new T.HemisphereLight(0xffffff,0x555566,.9),sun=new T.DirectionalLight(0xffffff,.5);sun.position.set(1,2,3);scene.add(hemi,sun,model);
+let meshes=[],bones=[],bind=[],helper=null,anims=[],mdf={},tex={},cur=null,t=0,playing=false,last=0,busy=false;
+const tgt=new T.Vector3();let yaw=.5,pit=.3,dist=3;
+const key=p=>p.split(/[\\/]/).pop().toLowerCase().replace(/\.(tex|png|jpe?g|webp)(\.\d+)?$/,'').replace(/(__\d+_|\s*\(\d+\))$/,'');
+let sel={};
+const vis=()=>meshes.forEach(m=>{const u=m.userData;m.visible=u.on&&(!u.g||[].concat(sel[u.g]).includes(u.v))});
+const pick=(label,opts,val,fn)=>{const l=document.createElement('label'),s=document.createElement('select');opts.forEach((o,i)=>s.add(new Option(o,i)));s.value=val;s.onchange=()=>fn(+s.value);l.append(label+' ',s);$('vars').append(l);return s};
+// The game shows one hand pose and one face shape at a time; each is a skin part plus its outline part.
+function variants(){
+ const groups={};
+ for(const m of meshes){const s=m.userData,c={};for(let v=0;v<s.si.length;v+=4){const n=bones[s.si[v]]?.name;c[n]=(c[n]||0)+1}
+  const top=Object.keys(c).sort((a,b)=>c[b]-c[a])[0],skin=/UDE|__OL/.test(s.mat);
+  const face=/FCE/.test(s.mat)||(/__OL/.test(s.mat)&&/^_j(004|2\d\d)$/.test(top)&&s.idx.length<900);
+  const g=face?(s.idx.length>50?'Face':'')
+   :skin&&s.idx.length>500&&/^_j(008|019|106)$/.test(top)?'Hand A':skin&&s.idx.length>500&&/^_j(012|020|107)$/.test(top)?'Hand B':'';
+  if(g)(groups[g]=groups[g]||[]).push(s)}
+// face pieces come in two halves (upper face and mouth); each outline belongs to the closest skin piece
+ const all=groups.Face||[];delete groups.Face;
+ const gap=(a,b)=>{let t=0;for(let i=0;i<a.pos.length;i+=9){let m=1e9;for(let k=0;k<b.pos.length;k+=3)m=Math.min(m,Math.hypot(a.pos[i]-b.pos[k],a.pos[i+1]-b.pos[k+1],a.pos[i+2]-b.pos[k+2]));t+=m}return t/a.pos.length};
+ const skins=all.filter(s=>!/^ol/.test(s.mat));
+ for(const [name,re] of [['Upper face shape',/FCE_1/],['Mouth shape',/FCE_[25]/]]){const list=[];
+  for(const s of skins.filter(s=>re.test(s.mat)))list.push(s,...all.filter(o=>/^ol/.test(o.mat)&&skins.reduce((a,b)=>gap(o,a)<gap(o,b)?a:b)===s));
+  if(list.length)groups[name]=list}
+ sel={};syncs=[];$('vars').replaceChildren();
+ for(const [g,list] of Object.entries(groups)){let v=-1;
+  for(const s of list){if(!/^ol/.test(s.mat)||s.g===g)v++;s.g=g;s.v=v}
+  if(/Hand/.test(g)){list.forEach((s,i)=>s.v=i>>1);sel[g]=0;const s=pick(g,[...Array(Math.ceil(list.length/2))].map((_,i)=>i+1),0,n=>{sel[g]=n;vis()});syncs.push(()=>s.value=sel[g]);continue}
+  // face halves: any number can be switched on at once, the last one pressed draws on top
+  let n=-1;for(const s of list){if(!/^ol/.test(s.mat))n++;s.v=n}
+  sel[g]=[0];const row=document.createElement('div');row.className='row';row.style.width='100%';row.append(g);
+  for(let i=0;i<=n;i++){const x=document.createElement('button'),mark=()=>{const on=sel[g].includes(i);x.setAttribute('aria-pressed',on);x.style.background=on?'var(--t)':'';x.style.color=on?'var(--p)':''};
+   x.textContent=i+1;x.onclick=()=>{sel[g]=sel[g].includes(i)?sel[g].filter(k=>k!==i):[...sel[g],i];mark();vis();paint()};mark();syncs.push(mark);row.append(x)}
+  $('vars').append(row)}
+ // face and eye textures are 2x2 atlases of expressions
+ for(const [label,re] of [['Eyes and brows',/FCE_1/],['Mouth',/FCE_[25]/],['Pupils',/R__eye/]]){const ms=meshes.filter(m=>re.test(m.userData.mat));
+  if(ms.length){const s=pick(label,['1','2','3','4'],0,v=>{ms.forEach(m=>m.userData.cell=v);paint()});syncs.push(()=>s.value=ms[0].userData.cell||0)}}
+}
+let picked=null,hidden=[];
+function mark(){for(const m of meshes)if(m.material)m.material.color.set(m===picked?0x55aaff:m.material.map?0xffffff:0xaaaaaa);
+ $('hide').disabled=!picked;$('undo').disabled=!hidden.length;
+ $('who').textContent=picked?'Selected: part '+(meshes.indexOf(picked)+1)+' ('+picked.userData.mat+')':'Click a part to select it.'}
+const show=(list,on)=>{for(const m of list){m.userData.on=on;if(m.userData.box)m.userData.box.checked=on}vis();mark()};
+function hide(){if(!picked)return;const u=picked.userData;
+ // a hand or face piece takes its own outline with it
+ const list=meshes.filter(m=>m===picked||(u.g&&m.userData.g===u.g&&m.userData.v===u.v&&m.userData.on));
+ hidden.push(list);picked=null;show(list,false)}
+// three.js r128 raycasts the unposed mesh, so test against a posed copy of each visible part
+function pickAt(x,y){const box=cv.getBoundingClientRect(),ray=new T.Raycaster();model.updateMatrixWorld(true);
+ ray.setFromCamera(new T.Vector2((x-box.left)/box.width*2-1,1-(y-box.top)/box.height*2),cam);
+ let best=null,near=Infinity;
+ for(const m of meshes){if(!m.visible)continue;const g=m.geometry.clone(),P=g.attributes.position,v=new T.Vector3();
+  if(m.isSkinnedMesh){m.skeleton.update();for(let i=0;i<P.count;i++){v.fromBufferAttribute(m.geometry.attributes.position,i);m.boneTransform(i,v);P.setXYZ(i,v.x,v.y,v.z)}}
+  g.boundingSphere=g.boundingBox=null;const copy=new T.Mesh(g,m.material);copy.matrixWorld.copy(m.matrixWorld);
+  const hit=ray.intersectObject(copy)[0];g.dispose();if(hit&&hit.distance<near+(best?1e-6:0)){near=hit.distance;best=m}}
+ return best}
+$('hide').onclick=hide;$('undo').onclick=()=>{const l=hidden.pop();if(l)show(l,true)};
+$('all').onclick=()=>{const l=hidden.flat();hidden=[];show(l,true)};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='checkbox')return;
+ if(e.key==='h'||e.key==='H'||e.key==='Delete')hide();if(e.key==='Escape'){picked=null;mark()}});
+let syncs=[],keys=[],shown=null,initial=null;
+const snap=()=>({sel:JSON.stringify(sel),parts:meshes.map(m=>[m.userData.on,m.userData.cell||0])});
+function restore(k){sel=JSON.parse(k.sel);k.parts.forEach(([on,cell],i)=>{const u=meshes[i].userData;u.on=on;u.cell=cell;if(u.box)u.box.checked=on});syncs.forEach(f=>f());picked=null;vis();paint()}
+// the latest key at or before the current frame decides which pieces show
+function swap(){let i=0;while(i+1<keys.length&&keys[i+1].f<=t+1e-6)i++;const k=keys[i];if(k&&k!==shown){shown=k;restore(k.s)}}
+function keyUI(){$('keys').replaceChildren(...keys.flatMap(k=>{const go=document.createElement('button'),x=document.createElement('button');
+ go.textContent='Frame '+k.f;go.onclick=()=>{play(false);t=k.f;shown=null};
+ x.textContent='×';x.title='Remove swap at frame '+k.f;x.onclick=()=>{keys=keys.filter(o=>o!==k);shown=null;keyUI()};return [go,x]}))}
+$('key').onclick=()=>{if(!meshes.length)return;const f=Math.floor(t),k={f,s:snap()};
+ if(!keys.length&&f>0)keys.push({f:0,s:initial});
+ keys=[...keys.filter(o=>o.f!==f),k].sort((a,b)=>a.f-b.f);shown=k;keyUI()};
+function build(M){
+ keys=[];shown=null;keyUI();
+ picked=null;hidden=[];
+ model.clear();if(helper)scene.remove(helper);helper=null;
+ bones=M.bones.map(b=>{const o=new T.Bone();o.name=b.name;new T.Matrix4().fromArray(b.local).decompose(o.position,o.quaternion,o.scale);return o});
+ M.bones.forEach((b,i)=>(b.parent>=0?bones[b.parent]:model).add(bones[i]));
+ bind=bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
+ model.updateMatrixWorld(true);
+ const skel=bones.length?new T.Skeleton(bones,M.bones.map(b=>new T.Matrix4().fromArray(b.inv))):null;
+ meshes=M.subs.map(s=>{const g=new T.BufferGeometry(),A=(n,a,k)=>g.setAttribute(n,new T.BufferAttribute(a,k));
+  A('position',s.pos,3);A('normal',s.nor,3);A('uv',s.uv,2);g.setIndex(new T.BufferAttribute(s.idx,1));
+  let m;if(s.skin&&skel){A('skinIndex',s.si,4);A('skinWeight',s.sw,4);m=new T.SkinnedMesh(g);model.add(m);m.bind(skel,new T.Matrix4());m.frustumCulled=false}else{m=new T.Mesh(g);model.add(m)}
+  s.on=!/^offA/.test(s.mat);m.userData=s;return m});variants();
+ if(bones.length){helper=new T.SkeletonHelper(model);helper.material.depthTest=false;scene.add(helper)}
+ $('parts').replaceChildren(...meshes.map((m,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';m.userData.box=c;c.checked=m.userData.on;c.onchange=()=>{m.userData.on=c.checked;vis()};l.append(c,' Part '+(i+1)+' ('+m.userData.mat+')');return l}));
+ vis();paint();fit();layerUI();
+ initial=snap();
+ const b=new T.Box3().setFromObject(model).expandByScalar(.5),u=num('unit')||100;
+ if(b.containsPoint(new T.Vector3(PRESET.tx/u,PRESET.tz/u,-PRESET.ty/u)))mine();
+}
+function paint(){
+ const missing=new Set();
+ for(const m of meshes){const p=mdf[m.userData.mat],map=p?tex[key(p)]:Object.values(tex)[0]||null;if(p&&!map)missing.add(p.split('/').pop());
+  const s=m.userData,ol=/^ol__/.test(s.mat);let mp=map||null;
+  if(mp&&s.cell){const c=map.cells||(map.cells={});if(!c[s.cell]){mp=c[s.cell]=map.clone();mp.offset.set((s.cell%2)/2,(s.cell>>1)/2);mp.needsUpdate=true}mp=c[s.cell]}
+  // outlines are inside-out shells, so only their front side may be drawn
+  const o={map:mp,color:map?0xffffff:0xaaaaaa,side:ol?T.FrontSide:T.DoubleSide,alphaTest:.05,skinning:m.isSkinnedMesh,wireframe:$('wf').checked};
+  const rank=Array.isArray(sel[s.g])?Math.max(0,sel[s.g].indexOf(s.v)):0;Object.assign(o,{polygonOffset:rank>0,polygonOffsetFactor:-2*rank,polygonOffsetUnits:-2*rank});m.renderOrder=rank;
+  m.material?.dispose();m.material=$('lit').checked&&!ol?new T.MeshLambertMaterial(o):new T.MeshBasicMaterial(o)}
+ if(helper)helper.visible=$('sk').checked;
+ mark();
+ $('info').textContent=(meshes.length?meshes.length+' part(s), '+bones.length+' bones, '+anims.length+' animation(s)':'No mesh loaded yet')+(missing.size?'\nAdd a PNG of: '+[...missing].join(', '):'');
+}
+function fit(){const b=new T.Box3();model.updateMatrixWorld(true);for(const m of meshes){m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox)}
+ if(b.isEmpty())return;b.getCenter(tgt);const r=b.getSize(new T.Vector3()).length()/2;dist=r/Math.sin(cam.fov*Math.PI/360)*1.1;cam.near=dist/1000;cam.far=dist*100}
+let layers=[];
+const len=()=>Math.max(+$('mlen').value||0,keys.length?keys[keys.length-1].f:0,cur?cur.frames:0,...layers.map(l=>anims[l.a]?.frames||0));
+// each animation loops over its own length, so a short one repeats under a longer one
+const at=(k,time)=>{let i=0;while(i+1<k.times.length&&k.times[i+1]<=time)i++;
+ const j=Math.min(i+1,k.vals.length-1),f=j>i?Math.max(0,Math.min(1,(time-k.times[i])/(k.times[j]-k.times[i]||1))):0,C=k.type===1?T.Quaternion:T.Vector3,x=new C().fromArray(k.vals[i]),y=new C().fromArray(k.vals[j]);
+ return k.type===1?x.slerp(y,f):x.lerp(y,f)};
+function apply(anim,mode,w,root){
+ const time=anim.frames&&t>anim.frames?t%anim.frames:t;
+ for(const k of anim.tracks){const n=bones.findIndex(b=>b.name.toLowerCase()===k.bone.toLowerCase());if(n<0||!k.vals.length)continue;
+  const b=bones[n];if(root){let o=b;while(o&&o.name!==root)o=o.parent;if(!o)continue}
+  const rest=bind[n][[0,1,2][k.type]],prop=[b.position,b.quaternion,b.scale][k.type];
+  if(mode==='moving'&&k.vals.every(v=>k.type===1?1-Math.abs(new T.Quaternion().fromArray(v).dot(rest))<1e-5:new T.Vector3().fromArray(v).distanceTo(rest)<1e-5))continue;
+  const v=at(k,time);
+  if(mode!=='add'){k.type===1?prop.slerp(v,w):prop.lerp(v,w)}
+  else if(k.type===1)prop.multiply(new T.Quaternion().slerp(rest.clone().invert().multiply(v),w));
+  else if(k.type===0)prop.addScaledVector(v.sub(rest),w);
+  else prop.multiply(v.divide(rest).subScalar(1).multiplyScalar(w).addScalar(1))}
+}
+function pose(){
+ bones.forEach((b,i)=>{b.position.copy(bind[i][0]);b.quaternion.copy(bind[i][1]);b.scale.copy(bind[i][2])});
+ if(cur)apply(cur,'all',1,'');
+ for(const l of layers)if(anims[l.a])apply(anims[l.a],l.mode,l.w,l.root);
+}
+function layerUI(){
+ $('layers').replaceChildren(...layers.map((l,i)=>{const row=document.createElement('div');row.className='row';
+  const sel=(opts,val,fn)=>{const s=document.createElement('select');for(const [v,n] of opts)s.add(new Option(n,v));s.value=val;s.onchange=()=>fn(s.value);row.append(s)};
+  row.append('Layer '+(i+1));
+  sel(anims.map((a,n)=>[n,a.name+' ('+a.frames+'f)']),l.a,v=>l.a=+v);
+  sel([['moving','Replace posed bones'],['all','Replace all bones'],['add','Add on top']],l.mode,v=>l.mode=v);
+  sel([['','Whole skeleton'],...bones.map(b=>[b.name,'From '+b.name+' down'])],l.root,v=>l.root=v);
+  const w=document.createElement('input');w.type='range';w.max=1;w.step=.01;w.value=l.w;w.title='Weight';w.oninput=()=>l.w=+w.value;
+  const x=document.createElement('button');x.textContent='Remove';x.onclick=()=>{layers.splice(i,1);layerUI()};
+  row.append(w,x);return row}));
+}
+$('add').onclick=()=>{if(!anims.length){alert('Load a .motlist first.');return}layers.push({a:0,mode:'moving',root:'',w:1});layerUI()};
+const num=i=>parseFloat($(i).value);
+const toMax=v=>[v.x,-v.z,v.y].map(n=>+(n*(num('unit')||100)).toFixed(3));
+const fromMax=p=>{const u=num('unit')||100,[x,y,z]=p.map(i=>(num(i)||0)/u);return new T.Vector3(x,z,-y)};
+function view(){const s=$('stage'),[w,h]=out||[s.clientWidth,s.clientHeight],pr=out?1:devicePixelRatio;if(gl.getPixelRatio()!==pr)gl.setPixelRatio(pr);gl.setSize(w,h,false);cam.aspect=w/h;
+ cam.fov=2*Math.atan(Math.tan((num('fov')||45)*Math.PI/360)/cam.aspect)*180/Math.PI;
+ cam.position.set(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)).multiplyScalar(dist).add(tgt);
+ cam.near=dist/1000;cam.far=dist*100;cam.updateProjectionMatrix();cam.lookAt(tgt);cam.rotateZ((num('roll')||0)*Math.PI/180);
+ [...toMax(cam.position),...toMax(tgt),+(dist*(num('unit')||100)).toFixed(3)].forEach((v,i)=>{const e=$(['cx','cy','cz','tx','ty','tz','dolly'][i]);if(e!==document.activeElement)e.value=v})}
+function typed(){const pos=fromMax(['cx','cy','cz']);tgt.copy(fromMax(['tx','ty','tz']));const d=pos.sub(tgt);dist=d.length()||1e-4;pit=Math.asin(Math.max(-1,Math.min(1,d.y/dist)));yaw=Math.atan2(d.x,d.z)}
+['cx','cy','cz','tx','ty','tz'].forEach(i=>$(i).onchange=typed);
+$('dolly').onchange=()=>{const d=num('dolly')/(num('unit')||100);if(d>0)dist=d};
+// offsets move the point by that amount once, then return to 0, as in Max
+for(const i of ['cx','cy','cz','tx','ty','tz'])$('o'+i).onchange=()=>{view();$(i).value=(num(i)||0)+(num('o'+i)||0);$('o'+i).value=0;typed()};
+const PRESET={cx:-345.815,cy:-315.52,cz:52.144,tx:40,ty:17.1,tz:151.5,roll:0};
+const mine=()=>{for(const [i,v] of Object.entries(PRESET))$(i).value=v;typed()};
+$('mine').onclick=mine;
+let out=null;
+const size=()=>{const w=Math.round(+$('rw').value),h=Math.round(+$('rh').value);return w>0&&h>0?[Math.min(w,8192),Math.min(h,8192)]:null};
+function shape(){const s=$('stage').style,z=size();s.aspectRatio=z?z[0]+'/'+z[1]:'';s.height=z?'auto':'';s.maxWidth=z?'calc(62vh * '+z[0]/z[1]+')':'';s.margin=z?'0 auto':''}
+$('rw').onchange=$('rh').onchange=shape;
+$('preset').onchange=e=>{[$('rw').value,$('rh').value]=e.target.value.split('x');shape()};
+function draw(){swap();pose();view();gl.render(scene,cam);$('sl').value=t;$('fl').textContent='frame '+t.toFixed(1)+' / '+len()}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;if(busy)return;
+ if(playing&&len()){t+=dt*(+$('fps').value||60);if(t>len()){if($('lp').checked)t%=len();else{t=len();play(false)}}}$('sl').max=len();draw()}
+const play=v=>{playing=v;$('pl').textContent=v?'Pause':'Play'};
+async function load(files){
+ const errs=[];let mesh=null,fresh=true;
+ for(const f of files){const n=f.name.toLowerCase();try{
+  if(/\.(png|jpe?g|webp)$/.test(n)){const x=await new T.TextureLoader().loadAsync(URL.createObjectURL(f));x.flipY=false;x.wrapS=x.wrapT=T.RepeatWrapping;tex[key(n)]=x;continue}
+  const ab=await f.arrayBuffer(),h=new DataView(ab),a=h.getUint32(0,true),b=h.getUint32(4,true);
+  if(a===0x4853454d)mesh=parseMesh(ab);
+  else if(a===0x46444d)Object.assign(mdf,parseMdf(ab));
+  else if(b===0x74736c6d){const list=parseMotlist(ab);if(fresh){anims=[];cur=null;layers=[];layerUI();fresh=false}anims.push(...list)}
+  else if(b!==0x6b6e626d&&!/jmap|motbank/.test(n))errs.push(f.name+': not a supported file')
+ }catch(e){errs.push(f.name+': '+e.message)}}
+ if(mesh){try{build(mesh)}catch(e){errs.push(e.message)}}
+ $('an').replaceChildren(new Option('Bind pose',-1),...anims.map((a,i)=>new Option(a.name+' ('+a.frames+'f)',i)));
+ if(anims.length&&!cur){cur=anims[0]}
+ $('an').value=anims.indexOf(cur);$('sl').max=cur?cur.frames:0;paint();
+ if(errs.length)$('info').textContent+='\n'+errs.join('\n');
+}
+$('fi').onchange=e=>{load([...e.target.files]);e.target.value=''};
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();load([...e.dataTransfer.files])};
+$('an').onchange=e=>{cur=anims[e.target.value]||null;t=0;$('sl').max=cur?cur.frames:0};
+$('pl').onclick=()=>play(!playing);$('st').onclick=()=>{play(false);t=Math.min(len(),Math.floor(t)+1)};
+$('sl').oninput=e=>{play(false);t=+e.target.value};$('fit').onclick=fit;['wf','sk','lit'].forEach(i=>$(i).onchange=paint);
+const cv=gl.domElement,pts=new Map();cv.oncontextmenu=e=>e.preventDefault();
+const zoom=f=>dist=Math.max(cam.near*5,dist*f);
+const pan=(x,y)=>{const k=dist/cv.clientHeight*.63;tgt.addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrix,0),-x*k).addScaledVector(new T.Vector3().setFromMatrixColumn(cam.matrix,1),y*k)};
+cv.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
+ if(pts.size>1){const q=[...pts].find(x=>x[0]!==e.pointerId)[1];zoom(Math.hypot(p[0]-q[0],p[1]-q[1])/(Math.hypot(e.clientX-q[0],e.clientY-q[1])||1));pan(dx/2,dy/2)}
+ else if(e.buttons&6)pan(dx,dy);else{yaw-=dx*.01;pit=Math.max(-1.55,Math.min(1.55,pit+dy*.01))}
+ pts.set(e.pointerId,[e.clientX,e.clientY])};
+let press=null;
+cv.addEventListener('pointerdown',e=>press=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null);
+cv.addEventListener('pointerup',e=>{if(!press)return;const moved=Math.hypot(e.clientX-press[0],e.clientY-press[1]);press=null;
+ if(moved<6){const m=pickAt(e.clientX,e.clientY);picked=m===picked?null:m;mark()}});
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))};
+const save=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click()};
+const blob=(type,q)=>new Promise(r=>cv.toBlob(r,type,q));
+$('png').onclick=async()=>{picked=null;mark();busy=true;out=size();draw();const b=await blob('image/png');out=null;busy=false;if(b)save(b,'model.png');else alert('That render size is too large for this browser.')};
+const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24],u24=n=>u32(n).slice(0,3),asc=s=>[...s].map(c=>c.charCodeAt(0));
+const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
+const chunk=(id,d)=>cat([asc(id),u32(d.length),d,d.length&1?[0]:[]]);
+$('webp').onclick=async()=>{
+ if(!len()){alert('Pick an animation first.');return}
+ picked=null;mark();busy=true;out=size();const keep=t,fps=+$('ofps').value||30,step=(+$('fps').value||60)/fps,frames=[];let w,h;
+ try{for(t=0;t<len();t+=step){draw();w=cv.width;h=cv.height;const b=await blob('image/webp',.92);
+   if(b.type!=='image/webp')throw Error('This browser cannot encode WebP. Use Chrome or Edge.');
+   const u=new Uint8Array(await b.arrayBuffer()),parts=[];
+   for(let p=12;p+8<=u.length;){const id=String.fromCharCode(...u.subarray(p,p+4)),n=new DataView(u.buffer).getUint32(p+4,true);if(id!=='VP8X')parts.push(u.subarray(p,p+8+n+(n&1)));p+=8+n+(n&1)}
+   frames.push(chunk('ANMF',cat([[0,0,0,0,0,0],u24(w-1),u24(h-1),u24(Math.round(1000/fps)),[2],...parts])))}
+  const body=cat([asc('WEBP'),chunk('VP8X',cat([[18,0,0,0],u24(w-1),u24(h-1)])),chunk('ANIM',[0,0,0,0,0,0]),...frames]);
+  save(new Blob([cat([asc('RIFF'),u32(body.length),body])],{type:'image/webp'}),(cur?cur.name:'layers')+'.webp')
+ }catch(e){alert(e.message)}
+ t=keep;out=null;busy=false};
+paint();requestAnimationFrame(loop);
+</script></body></html>
