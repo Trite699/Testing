@@ -22,7 +22,7 @@ fieldset{border:.5px solid var(--b);padding:4px 8px}fieldset label{display:flex;
 <div id="stage"></div>
 <div class="row"><span id="who">Click a part to select it.</span><button id="hide" disabled>Hide (H)</button><button id="undo" disabled>Undo hide</button><button id="all">Show all hidden</button></div>
 <div class="row"><button id="pl">Play</button><button id="st">Step</button><label><input type="checkbox" id="lp" checked> Loop</label><input type="range" id="sl" min="0" max="0" step="0.01" value="0"><span id="fl"></span><label>Source FPS <input type="number" id="fps" value="60" min="1"></label></div>
-<div class="row"><label><input type="checkbox" id="wf"> Wireframe</label><label><input type="checkbox" id="sk"> Skeleton</label><label><input type="checkbox" id="col" disabled> Collision</label><label><input type="checkbox" id="lit"> Lighting</label><label><input type="checkbox" id="vc" checked> Baked lighting</label><label>Brightness <input type="number" id="br" value="1" min="0.1" max="3" step="0.1"></label><label><input type="checkbox" id="fog" disabled> Fog</label><label>from <input type="number" step="any" id="fn" value="0"></label><label>to <input type="number" step="any" id="ff" value="60"></label><button id="fit">Fit view</button><button id="mine">My camera</button><button id="game" disabled>Game camera</button><select id="cam" disabled><option>No game cameras</option></select><label>Camera frame <input type="range" id="cf" min="0" max="0" step="1" value="0"></label></div>
+<div class="row"><label><input type="checkbox" id="wf"> Wireframe</label><label><input type="checkbox" id="sk"> Skeleton</label><label><input type="checkbox" id="col" disabled> Collision</label><label><input type="checkbox" id="lit"> Lighting</label><label><input type="checkbox" id="vc" checked> Baked lighting</label><label>Brightness <input type="number" id="br" value="1" min="0.1" max="3" step="0.1"></label><label><input type="checkbox" id="fog" disabled> Fog</label><label>from <input type="number" step="any" id="fn" value="0"></label><label>to <input type="number" step="any" id="ff" value="60"></label><button id="fit">Fit view</button><button id="mine">My camera</button><button id="game" disabled>Game camera</button><select id="cam" disabled><option>No game cameras</option></select><label>Camera frame <input type="range" id="cf" min="0" max="0" step="1" value="0"></label><label><input type="checkbox" id="ac"> Animate camera</label></div>
 <div class="row dlg"><div><b>Camera</b><div class="row"><fieldset><legend>Absolute:World</legend><label>X <input type="number" step="any" id="cx" value=""></label><label>Y <input type="number" step="any" id="cy" value=""></label><label>Z <input type="number" step="any" id="cz" value=""></label></fieldset><fieldset><legend>Offset:World</legend><label>X <input type="number" step="any" id="ocx" value="0"></label><label>Y <input type="number" step="any" id="ocy" value="0"></label><label>Z <input type="number" step="any" id="ocz" value="0"></label></fieldset></div><fieldset class="look"><legend>Look At:</legend><label>Dolly <input type="number" step="any" id="dolly" value=""></label><label>Roll <input type="number" step="any" id="roll" value="0"></label></fieldset></div><div><b>Target</b><div class="row"><fieldset><legend>Absolute:World</legend><label>X <input type="number" step="any" id="tx" value=""></label><label>Y <input type="number" step="any" id="ty" value=""></label><label>Z <input type="number" step="any" id="tz" value=""></label></fieldset><fieldset><legend>Offset:World</legend><label>X <input type="number" step="any" id="otx" value="0"></label><label>Y <input type="number" step="any" id="oty" value="0"></label><label>Z <input type="number" step="any" id="otz" value="0"></label></fieldset></div></div></div>
 <div class="row"><label>FOV (horizontal) <input type="number" step="any" id="fov" value="45" min="1" max="170"></label><label>Max units per model unit <input type="number" step="any" id="unit" value="100"></label></div>
 <div class="row" id="vars"></div>
@@ -280,7 +280,7 @@ function paint(){
   const rank=Array.isArray(sel[s.g])?Math.max(0,sel[s.g].indexOf(s.v)):0;Object.assign(o,{polygonOffset:rank>0,polygonOffsetFactor:-2*rank,polygonOffsetUnits:-2*rank});m.renderOrder=rank;const blend=s.blend??mdf['blend:'+s.mat];if(blend){Object.assign(o,{transparent:true,depthWrite:false,alphaTest:0,blending:blend===2?T.AdditiveBlending:T.NormalBlending});m.renderOrder=blend}
   // the game culls back faces, so walls between the camera and the room stay out of the way
   if(s.tf)o.side=blend===1?T.DoubleSide:T.FrontSide; // flags are one-sided cards in a transparent material
-  m.material?.dispose();m.material=$('lit').checked&&!ol?new T.MeshLambertMaterial(o):new T.MeshBasicMaterial(o);if(o.vertexColors)m.material.color.multiplyScalar(num('br')||1)}
+  m.material?.dispose();m.material=$('lit').checked&&!ol?new T.MeshLambertMaterial(o):new T.MeshBasicMaterial(o);if(s.tf&&!blend){m.material.alphaTest=.5;m.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace(/}\s*$/,'gl_FragColor.a=1.0;}')}}if(o.vertexColors)m.material.color.multiplyScalar(num('br')||1)}
  if(helper)helper.visible=$('sk').checked;
  mark();
  $('info').textContent=(meshes.length?meshes.length+' part(s), '+bones.length+' bones, '+anims.length+' animation(s)':'No mesh loaded yet')+(missing.size?'\nAdd a PNG of: '+[...missing].join(', '):'');
@@ -288,7 +288,7 @@ function paint(){
 function fit(){const b=new T.Box3();model.updateMatrixWorld(true);for(const m of meshes){m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld))}
  if(b.isEmpty())return;b.getCenter(tgt);const r=b.getSize(new T.Vector3()).length()/2;dist=r/Math.sin(cam.fov*Math.PI/360)*1.1;cam.near=dist/1000;cam.far=dist*100}
 let layers=[];
-const len=()=>Math.max(+$('mlen').value||0,keys.length?keys[keys.length-1].f:0,cur?cur.frames:0,...layers.map(l=>anims[l.a]?.frames||0));
+const len=()=>Math.max(follow()?gcam.end:0,+$('mlen').value||0,keys.length?keys[keys.length-1].f:0,cur?cur.frames:0,...layers.map(l=>anims[l.a]?.frames||0));
 // each animation loops over its own length, so a short one repeats under a longer one
 const at=(k,time)=>{let i=0;while(i+1<k.times.length&&k.times[i+1]<=time)i++;
  const j=Math.min(i+1,k.vals.length-1),f=j>i?Math.max(0,Math.min(1,(time-k.times[i])/(k.times[j]-k.times[i]||1))):0,C=k.type===1?T.Quaternion:T.Vector3,x=new C().fromArray(k.vals[i]),y=new C().fromArray(k.vals[j]);
@@ -340,7 +340,7 @@ const mine=()=>{for(const [i,v] of Object.entries(PRESET))$(i).value=v;typed()};
 $('mine').onclick=mine;
 let gcam=null,shownCam=null;
 // cameras look along -Z; a lone camera that faces away from the model (bg0001) is read as +Z
-function game(){if(!gcam)return;
+function game(keepSize){if(!gcam)return;
  if(gcam!==shownCam){shownCam=gcam;$('cf').max=gcam.end;$('cf').value=gcam.end}
  const [P,R,F]=gcam.tracks,f0=+$('cf').value;
  const q=new T.Quaternion().copy(at(R,f0)).normalize(),pos=at(P,f0),f=new T.Vector3(0,0,-1).applyQuaternion(q);
@@ -349,14 +349,15 @@ function game(){if(!gcam)return;
  const M=new T.Matrix4().lookAt(pos,tgt,new T.Vector3(0,1,0)),u=new T.Vector3(0,1,0).applyQuaternion(q);
  const right=new T.Vector3().setFromMatrixColumn(M,0),up=new T.Vector3().setFromMatrixColumn(M,1);
  $('roll').value=+(Math.atan2(-u.dot(right),u.dot(up))*180/Math.PI).toFixed(3);
- $('fov').value=+(at(F,f0).x*180/Math.PI).toFixed(3);$('rw').value=1280;$('rh').value=768;shape()}
-$('game').onclick=game;$('cf').oninput=game;
+ $('fov').value=+(at(F,f0).x*180/Math.PI).toFixed(3);if(keepSize!==true){$('rw').value=1280;$('rh').value=768;shape()}}
+const follow=()=>gcam&&$('ac').checked;
+$('game').onclick=game;$('cf').oninput=()=>{if(follow()){play(false);t=+$('cf').value}else game()};$('ac').onchange=()=>{t=0;play(follow())};
 let out=null;
 const size=()=>{const w=Math.round(+$('rw').value),h=Math.round(+$('rh').value);return w>0&&h>0?[Math.min(w,8192),Math.min(h,8192)]:null};
 function shape(){const s=$('stage').style,z=size();s.aspectRatio=z?z[0]+'/'+z[1]:'';s.height=z?'auto':'';s.maxWidth=z?'calc(62vh * '+z[0]/z[1]+')':'';s.margin=z?'0 auto':''}
 $('rw').onchange=$('rh').onchange=shape;
 $('preset').onchange=e=>{[$('rw').value,$('rh').value]=e.target.value.split('x');shape()};
-function draw(){swap();pose();view();gl.render(scene,cam);$('sl').value=t;$('fl').textContent='frame '+t.toFixed(1)+' / '+len()}
+function draw(){if(follow()){$('cf').max=gcam.end;$('cf').value=Math.min(t,gcam.end);shownCam=gcam;game(true)}swap();pose();view();gl.render(scene,cam);$('sl').value=t;$('fl').textContent='frame '+t.toFixed(1)+' / '+len()}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;if(busy)return;
  if(playing&&len()){t+=dt*(+$('fps').value||60);if(t>len()){if($('lp').checked)t%=len();else{t=len();play(false)}}}$('sl').max=len();draw()}
 const play=v=>{playing=v;$('pl').textContent=v?'Pause':'Play'};
@@ -400,7 +401,7 @@ async function load(input){
  try{const subs=scn&&changed?sceneParts():[];
   if(subs.length){build({subs,bones:[],scene:true});built=true}else if(mesh){build(mesh);built=true}}catch(e){errs.push(e.message)}
  if(cams.length){gcam=cams[0];gcam.solo=cams.length===1;newCam=true;$('game').disabled=$('cam').disabled=false;
-  $('cam').replaceChildren(...cams.map((c,i)=>new Option(c.name,i)));$('cam').onchange=()=>{gcam=cams[$('cam').value];game()}}
+  $('cam').replaceChildren(...cams.map((c,i)=>new Option(c.name,i)));$('cam').onchange=()=>{gcam=cams[$('cam').value];t=0;game()}}
  if(newCam||built&&gcam)game();
  $('an').replaceChildren(new Option('Bind pose',-1),...anims.map((a,i)=>new Option(a.name+' ('+a.frames+'f)',i)));
  if(anims.length&&!cur){cur=anims[0]}
@@ -433,15 +434,15 @@ const u32=n=>[n&255,n>>8&255,n>>16&255,n>>>24],u24=n=>u32(n).slice(0,3),asc=s=>[
 const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o};
 const chunk=(id,d)=>cat([asc(id),u32(d.length),d,d.length&1?[0]:[]]);
 $('webp').onclick=async()=>{
- if(!len()){alert('Pick an animation first.');return}
+ if(!len()){alert('Pick an animation or tick Animate camera first.');return}
  picked=null;mark();busy=true;out=size();const keep=t,fps=+$('ofps').value||30,step=(+$('fps').value||60)/fps,frames=[];let w,h;
  try{for(t=0;t<len();t+=step){draw();w=cv.width;h=cv.height;const b=await blob('image/webp',.92);
    if(b.type!=='image/webp')throw Error('This browser cannot encode WebP. Use Chrome or Edge.');
    const u=new Uint8Array(await b.arrayBuffer()),parts=[];
-   for(let p=12;p+8<=u.length;){const id=String.fromCharCode(...u.subarray(p,p+4)),n=new DataView(u.buffer).getUint32(p+4,true);if(id!=='VP8X')parts.push(u.subarray(p,p+8+n+(n&1)));p+=8+n+(n&1)}
+   for(let p=12;p+8<=u.length;){const id=String.fromCharCode(...u.subarray(p,p+4)),n=new DataView(u.buffer).getUint32(p+4,true);if(['ALPH','VP8 ','VP8L'].includes(id))parts.push(u.subarray(p,p+8+n+(n&1)));p+=8+n+(n&1)}
    frames.push(chunk('ANMF',cat([[0,0,0,0,0,0],u24(w-1),u24(h-1),u24(Math.round(1000/fps)),[2],...parts])))}
   const body=cat([asc('WEBP'),chunk('VP8X',cat([[18,0,0,0],u24(w-1),u24(h-1)])),chunk('ANIM',[0,0,0,0,0,0]),...frames]);
-  save(new Blob([cat([asc('RIFF'),u32(body.length),body])],{type:'image/webp'}),(cur?cur.name:'layers')+'.webp')
+  save(new Blob([cat([asc('RIFF'),u32(body.length),body])],{type:'image/webp'}),(follow()?gcam.name:cur?cur.name:'layers')+'.webp')
  }catch(e){alert(e.message)}
  t=keep;out=null;busy=false};
 paint();requestAnimationFrame(loop);
